@@ -2,7 +2,6 @@
 	import { onDestroy } from 'svelte';
 	import { marked } from 'marked';
 	import {
-		BookOpen,
 		Eye,
 		Edit3,
 		Check,
@@ -12,8 +11,7 @@
 		List,
 		ListTodo,
 		Heading,
-		Quote,
-		Smile
+		Quote
 	} from 'lucide-svelte';
 
 	let {
@@ -133,144 +131,136 @@
 	let wordCount = $derived(
 		content.trim() ? content.trim().split(/\s+/).filter(Boolean).length : 0
 	);
-	let charCount = $derived(content.length);
+	let selectedMoodLabel = $derived(
+		MOOD_OPTIONS.find((m) => m.emoji === selectedMood)?.label || null
+	);
 </script>
 
-<div class="cad-frame bg-[#070d0a] rounded-[10px] border border-[rgba(255,255,255,0.08)] p-4 sm:p-5 transition-all">
-	<!-- Encabezado -->
-	<div class="flex flex-wrap items-center justify-between gap-3 pb-3.5 border-b border-[rgba(255,255,255,0.08)] mb-4">
+<div class="glass-panel p-5 sm:p-6 transition-all flex flex-col">
+	<!-- Encabezado limpio -->
+	<div class="flex flex-wrap items-center justify-between gap-2 mb-4">
 		<div class="flex items-center gap-2.5">
-			<div class="p-2 rounded-[6px] bg-[#0a120e] border border-[rgba(16,185,129,0.32)] text-[#10b981]">
-				<BookOpen class="w-4 h-4 stroke-[2.2]" />
-			</div>
-			<div>
-				<h2 class="font-semibold text-sm sm:text-base text-[#f3f4f6]">
-					Nota del Día
-				</h2>
-				<p class="text-xs text-[#64748b]">
-					Reflexiones y balance de tu jornada
-				</p>
-			</div>
-		</div>
+			<h2 class="font-semibold text-base text-[#f3f4f6] tracking-tight">
+				Diario
+			</h2>
 
-		<!-- Estado de Autoguardado y Pestañas -->
-		<div class="flex items-center gap-2">
 			{#if saveStatus === 'pending'}
-				<span class="inline-flex items-center gap-1.5 text-xs text-[#f59e0b] bg-[#f59e0b]/10 border border-[#f59e0b]/30 px-2.5 py-0.5 rounded-[4px]">
+				<span class="inline-flex items-center gap-1.5 text-[11px] text-[#f59e0b]">
 					<span class="w-1.5 h-1.5 rounded-full bg-[#f59e0b] animate-pulse"></span>
-					Guardando...
+					Escribiendo...
 				</span>
 			{:else if saveStatus === 'saving'}
-				<span class="inline-flex items-center gap-1.5 text-xs text-[#10b981] bg-[#10b981]/10 border border-[#10b981]/30 px-2.5 py-0.5 rounded-[4px]">
+				<span class="inline-flex items-center gap-1 text-[11px] text-[#34d399]">
 					<Loader2 class="w-3 h-3 animate-spin" />
-					Guardando...
+					Guardando
 				</span>
 			{:else if saveStatus === 'saved'}
-				<span class="inline-flex items-center gap-1 text-xs font-medium text-[#10b981] bg-[#10b981]/10 border border-[rgba(16,185,129,0.32)] px-2.5 py-0.5 rounded-[4px]">
+				<span class="inline-flex items-center gap-1 text-[11px] text-[#34d399]">
 					<Check class="w-3 h-3 stroke-[3]" />
-					Guardado ✓
+					Guardado
 				</span>
 			{:else if saveStatus === 'error'}
-				<span class="inline-flex items-center gap-1 text-xs text-[#ef4444] bg-[#ef4444]/10 border border-[#ef4444]/30 px-2.5 py-0.5 rounded-[4px]">
+				<span class="text-[11px] text-[#ef4444]">
 					Error al guardar
 				</span>
 			{/if}
+		</div>
 
-			<!-- Selector Escribir / Vista Previa -->
-			<div class="flex items-center bg-[#0a120e] p-0.5 rounded-[6px] border border-[rgba(255,255,255,0.08)] text-xs">
-				<button
-					type="button"
-					onclick={() => activeTab = 'write'}
-					class="inline-flex items-center gap-1 px-2.5 py-1 rounded-[4px] font-medium transition-all cursor-pointer {activeTab === 'write' ? 'bg-[#0e1813] text-[#10b981] border border-[rgba(16,185,129,0.32)] font-semibold' : 'text-[#9ca3af] hover:text-[#f3f4f6]'}"
-				>
-					<Edit3 class="w-3 h-3" />
-					Escribir
-				</button>
-				<button
-					type="button"
-					onclick={() => activeTab = 'preview'}
-					class="inline-flex items-center gap-1 px-2.5 py-1 rounded-[4px] font-medium transition-all cursor-pointer {activeTab === 'preview' ? 'bg-[#0e1813] text-[#10b981] border border-[rgba(16,185,129,0.32)] font-semibold' : 'text-[#9ca3af] hover:text-[#f3f4f6]'}"
-				>
-					<Eye class="w-3 h-3" />
-					Vista previa
-				</button>
-			</div>
+		<!-- Selector Escribir / Vista Previa -->
+		<div class="flex items-center bg-white/[0.03] p-0.5 rounded-full border border-white/[0.06] text-xs">
+			<button
+				type="button"
+				onclick={() => activeTab = 'write'}
+				class="inline-flex items-center gap-1 px-3 py-1 rounded-full font-medium transition-all cursor-pointer {activeTab === 'write' ? 'bg-[#10b981]/15 text-[#34d399]' : 'text-[#64748b] hover:text-[#f3f4f6]'}"
+			>
+				<Edit3 class="w-3 h-3" />
+				<span>Escribir</span>
+			</button>
+			<button
+				type="button"
+				onclick={() => activeTab = 'preview'}
+				class="inline-flex items-center gap-1 px-3 py-1 rounded-full font-medium transition-all cursor-pointer {activeTab === 'preview' ? 'bg-[#10b981]/15 text-[#34d399]' : 'text-[#64748b] hover:text-[#f3f4f6]'}"
+			>
+				<Eye class="w-3 h-3" />
+				<span>Leer</span>
+			</button>
 		</div>
 	</div>
 
-	<!-- Selector de Estado de Ánimo -->
-	<div class="flex items-center gap-2 mb-3.5 overflow-x-auto pb-1 text-xs">
-		<span class="text-[#64748b] text-xs font-medium flex-shrink-0 flex items-center gap-1">
-			<Smile class="w-3.5 h-3.5" />
-			Ánimo:
-		</span>
-		<div class="flex items-center gap-1.5">
+	<!-- Selector Compacto de Estado de Ánimo -->
+	<div class="flex items-center justify-between gap-2 mb-4 pb-3 border-b border-white/[0.05]">
+		<div class="flex items-center gap-1 overflow-x-auto">
 			{#each MOOD_OPTIONS as item}
 				<button
 					type="button"
 					onclick={() => handleMoodSelect(item.emoji)}
 					title={item.label}
-					class="px-2.5 py-1 rounded-[5px] border text-xs transition-all flex items-center gap-1 cursor-pointer
+					aria-label={item.label}
+					class="w-8 h-8 rounded-full flex items-center justify-center text-sm transition-all cursor-pointer flex-shrink-0
 						{selectedMood === item.emoji
-							? 'bg-[#0e1813] border-[#10b981] text-[#10b981] font-semibold shadow-[0_0_8px_rgba(16,185,129,0.25)]'
-							: 'border-[rgba(255,255,255,0.08)] bg-[#0a120e] text-[#9ca3af] hover:border-[rgba(255,255,255,0.16)] hover:text-[#f3f4f6]'}"
+							? 'bg-[#10b981]/20 ring-1 ring-[#10b981] scale-105'
+							: 'opacity-60 hover:opacity-100 hover:bg-white/[0.05]'}"
 				>
-					<span>{item.emoji}</span>
-					<span class="text-[11px]">{item.label}</span>
+					{item.emoji}
 				</button>
 			{/each}
 		</div>
+
+		{#if selectedMoodLabel}
+			<span class="text-[11px] font-medium text-[#34d399] bg-[#10b981]/10 px-2.5 py-0.5 rounded-full flex-shrink-0">
+				{selectedMoodLabel}
+			</span>
+		{/if}
 	</div>
 
 	<!-- Modo Edición -->
 	{#if activeTab === 'write'}
-		<!-- Toolbar de formato rápido -->
-		<div class="flex items-center gap-1 mb-2 p-1 bg-[#0a120e] border border-[rgba(255,255,255,0.08)] rounded-[6px] text-[#9ca3af]">
+		<div class="flex items-center gap-0.5 mb-2 text-[#64748b]">
 			<button
 				type="button"
 				onclick={() => insertMarkdown('**', '**')}
-				class="p-1.5 rounded-[4px] hover:bg-[#0e1813] hover:text-[#10b981] cursor-pointer"
-				title="Negrita (**texto**)"
+				class="p-1.5 rounded-lg hover:bg-white/[0.05] hover:text-[#f3f4f6] cursor-pointer transition-colors"
+				title="Negrita"
 			>
 				<Bold class="w-3.5 h-3.5" />
 			</button>
 			<button
 				type="button"
 				onclick={() => insertMarkdown('*', '*')}
-				class="p-1.5 rounded-[4px] hover:bg-[#0e1813] hover:text-[#10b981] cursor-pointer"
-				title="Cursiva (*texto*)"
+				class="p-1.5 rounded-lg hover:bg-white/[0.05] hover:text-[#f3f4f6] cursor-pointer transition-colors"
+				title="Cursiva"
 			>
 				<Italic class="w-3.5 h-3.5" />
 			</button>
 			<button
 				type="button"
 				onclick={() => insertMarkdown('### ')}
-				class="p-1.5 rounded-[4px] hover:bg-[#0e1813] hover:text-[#10b981] cursor-pointer"
-				title="Encabezado (### Título)"
+				class="p-1.5 rounded-lg hover:bg-white/[0.05] hover:text-[#f3f4f6] cursor-pointer transition-colors"
+				title="Título"
 			>
 				<Heading class="w-3.5 h-3.5" />
 			</button>
 			<button
 				type="button"
 				onclick={() => insertMarkdown('- ')}
-				class="p-1.5 rounded-[4px] hover:bg-[#0e1813] hover:text-[#10b981] cursor-pointer"
-				title="Lista (- item)"
+				class="p-1.5 rounded-lg hover:bg-white/[0.05] hover:text-[#f3f4f6] cursor-pointer transition-colors"
+				title="Lista"
 			>
 				<List class="w-3.5 h-3.5" />
 			</button>
 			<button
 				type="button"
 				onclick={() => insertMarkdown('- [ ] ')}
-				class="p-1.5 rounded-[4px] hover:bg-[#0e1813] hover:text-[#10b981] cursor-pointer"
-				title="Lista de tareas (- [ ] tarea)"
+				class="p-1.5 rounded-lg hover:bg-white/[0.05] hover:text-[#f3f4f6] cursor-pointer transition-colors"
+				title="Tarea"
 			>
 				<ListTodo class="w-3.5 h-3.5" />
 			</button>
 			<button
 				type="button"
 				onclick={() => insertMarkdown('> ')}
-				class="p-1.5 rounded-[4px] hover:bg-[#0e1813] hover:text-[#10b981] cursor-pointer"
-				title="Cita (> frase)"
+				class="p-1.5 rounded-lg hover:bg-white/[0.05] hover:text-[#f3f4f6] cursor-pointer transition-colors"
+				title="Cita"
 			>
 				<Quote class="w-3.5 h-3.5" />
 			</button>
@@ -278,39 +268,31 @@
 			<button
 				type="button"
 				onclick={executeSave}
-				class="px-2.5 py-1 text-xs font-medium text-[#10b981] hover:bg-[#10b981]/15 rounded-[4px] transition-colors cursor-pointer"
+				class="px-2.5 py-1 text-[11px] font-medium text-[#34d399] hover:bg-[#10b981]/10 rounded-full transition-colors cursor-pointer"
 			>
-				Guardar ahora
+				Guardar
 			</button>
 		</div>
 
-		<!-- Área de Escritura -->
 		<textarea
 			bind:this={textareaEl}
 			value={content}
 			oninput={handleContentChange}
-			placeholder="Escribe tus reflexiones, logros o aprendizajes del día aquí... (Soporta Markdown: negrita, títulos, listas...)"
+			placeholder="¿Cómo ha ido el día? Escribe libremente..."
 			rows="12"
-			class="w-full p-3.5 text-xs bg-[#070d0a] border border-[rgba(255,255,255,0.08)] focus:border-[#10b981] rounded-[6px] text-[#f3f4f6] placeholder-[#64748b] leading-relaxed resize-y focus:outline-none transition-all font-sans"
+			class="w-full p-3.5 text-[13.5px] bg-white/[0.02] border border-white/[0.05] focus:border-[#10b981]/40 focus:bg-white/[0.03] rounded-xl text-[#e5e7eb] placeholder-[#64748b] leading-relaxed resize-y focus:outline-none transition-all font-sans"
 		></textarea>
 	{:else}
-		<!-- Vista Previa Renderizada -->
-		<div class="min-h-[288px] p-4 bg-[#050a07] border border-[rgba(255,255,255,0.08)] rounded-[6px] overflow-y-auto">
-			<div class="prose prose-invert prose-sm max-w-none text-xs text-[#f3f4f6] space-y-2 leading-relaxed">
+		<div class="min-h-[296px] p-4 bg-white/[0.02] border border-white/[0.05] rounded-xl overflow-y-auto">
+			<div class="diary-prose text-[13.5px] leading-relaxed">
 				{@html renderedHtml}
 			</div>
 		</div>
 	{/if}
 
-	<!-- Barra Inferior -->
-	<div class="flex items-center justify-between mt-3 text-xs text-[#64748b]">
-		<div class="flex items-center gap-3">
-			<span>{wordCount} palabras</span>
-			<span>•</span>
-			<span>{charCount} caracteres</span>
-		</div>
-		<div class="text-[#10b981]/80 text-[11px]">
-			Autoguardado a los 1.5s
-		</div>
+	<!-- Pie discreto -->
+	<div class="flex items-center justify-between mt-3 text-[11px] text-[#64748b]">
+		<span>{wordCount} {wordCount === 1 ? 'palabra' : 'palabras'}</span>
+		<span>Autoguardado</span>
 	</div>
 </div>

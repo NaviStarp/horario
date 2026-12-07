@@ -1,48 +1,33 @@
 @import 'tailwindcss';
 
 @theme {
-	--color-background: #010302;
+	--color-background: #030605;
 	--color-background-pure: #000000;
 
-	--color-surface: #070d0a;
-	--color-surface-pill: #0a120e;
-	--color-surface-elevated: #0e1813;
-	--color-surface-card: #09110d;
-	--color-overlay: #111c16;
+	--color-surface: #080e0b;
+	--color-surface-pill: #0d1612;
+	--color-surface-elevated: #111d17;
+	--color-surface-card: #0a110e;
+	--color-overlay: #13201a;
 
 	--color-primary: #10b981;
-	--color-primary-glow: rgba(16, 185, 129, 0.18);
+	--color-primary-glow: rgba(16, 185, 129, 0.16);
 	--color-primary-subtle: rgba(16, 185, 129, 0.08);
 	--color-secondary: #34d399;
 	--color-secondary-muted: rgba(16, 185, 129, 0.28);
 
-	--color-border-subtle: rgba(255, 255, 255, 0.08);
-	--color-border-hover: rgba(255, 255, 255, 0.16);
-	--color-border-highlight: rgba(255, 255, 255, 0.12);
-	--color-border-emerald: rgba(16, 185, 129, 0.32);
-	--color-border-emerald-glow: rgba(16, 185, 129, 0.65);
-
-	--color-hover-overlay: rgba(255, 255, 255, 0.05);
-	--color-active-overlay: rgba(16, 185, 129, 0.14);
+	--color-border-subtle: rgba(255, 255, 255, 0.06);
+	--color-border-hover: rgba(255, 255, 255, 0.14);
+	--color-border-highlight: rgba(255, 255, 255, 0.1);
+	--color-border-emerald: rgba(16, 185, 129, 0.3);
 
 	--color-text-main: #f3f4f6;
 	--color-text-muted: #9ca3af;
 	--color-text-dim: #64748b;
-	--color-text-tech: #10b981;
 
 	--color-danger: #ef4444;
-	--color-danger-surface: rgba(239, 68, 68, 0.15);
 	--color-warning: #f59e0b;
 	--color-info: #38bdf8;
-
-	--color-cad-mark: rgba(16, 185, 129, 0.40);
-	--color-cad-muted: rgba(255, 255, 255, 0.15);
-
-	--radius-xs: 3px;
-	--radius-sm: 5px;
-	--radius-md: 6px;
-	--radius-lg: 8px;
-	--radius-xl: 10px;
 
 	--font-sans: 'Inter', 'DejaVu Sans', system-ui, -apple-system, sans-serif;
 	--font-mono: 'JetBrains Mono', 'MesloLGS Nerd Font', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
@@ -50,68 +35,89 @@
 
 :root {
 	color-scheme: dark;
-	background-color: #010302;
+	background-color: #030605;
 	color: #f3f4f6;
 	font-family: 'Inter', 'DejaVu Sans', system-ui, -apple-system, sans-serif;
 }
 
 body {
-	background-color: #010302;
+	background-color: #030605;
+	background-image: radial-gradient(ellipse 80% 45% at 50% -10%, rgba(16, 185, 129, 0.07), transparent 70%);
+	background-attachment: fixed;
 	color: #f3f4f6;
 	min-height: 100vh;
 	-webkit-font-smoothing: antialiased;
 	-moz-osx-font-smoothing: grayscale;
 }
 
-/* Scrollbar técnica minimalista */
+/* Scrollbar sutil */
 ::-webkit-scrollbar {
 	width: 5px;
 	height: 5px;
 }
 ::-webkit-scrollbar-track {
-	background: #010302;
+	background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-	background: #0e1813;
-	border: 1px solid rgba(255, 255, 255, 0.08);
-	border-radius: 3px;
+	background: rgba(255, 255, 255, 0.1);
+	border-radius: 9999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-	background: rgba(16, 185, 129, 0.32);
+	background: rgba(16, 185, 129, 0.4);
 }
 
-/* Efecto de brillo OLED Esmeralda */
-.oled-glow {
-	box-shadow: 0 0 15px rgba(16, 185, 129, 0.18), inset 0 0 8px rgba(16, 185, 129, 0.08);
+/* Superficie base refinada */
+.glass-panel {
+	background: rgba(8, 14, 11, 0.78);
+	backdrop-filter: blur(12px);
+	border: 1px solid rgba(255, 255, 255, 0.06);
+	border-radius: 16px;
 }
 
-.oled-glow-lg {
-	box-shadow: 0 0 25px rgba(16, 185, 129, 0.25), 0 0 5px rgba(16, 185, 129, 0.50);
+/* Estilos limpios para la vista previa Markdown del diario */
+.diary-prose h1,
+.diary-prose h2,
+.diary-prose h3 {
+	color: #f3f4f6;
+	font-weight: 600;
+	margin-top: 0.9em;
+	margin-bottom: 0.4em;
+	line-height: 1.3;
 }
-
-/* Marcadores CAD en esquinas de tarjetas técnicas */
-.cad-frame {
-	position: relative;
+.diary-prose h1 { font-size: 1.15rem; }
+.diary-prose h2 { font-size: 1.02rem; }
+.diary-prose h3 { font-size: 0.92rem; color: #34d399; }
+.diary-prose p {
+	margin-bottom: 0.65em;
+	color: #d1d5db;
 }
-.cad-frame::before {
-	content: '';
-	position: absolute;
-	top: 0;
-	left: 0;
-	width: 6px;
-	height: 6px;
-	border-top: 1.5px solid rgba(16, 185, 129, 0.40);
-	border-left: 1.5px solid rgba(16, 185, 129, 0.40);
-	pointer-events: none;
+.diary-prose ul,
+.diary-prose ol {
+	padding-left: 1.25rem;
+	margin-bottom: 0.65em;
 }
-.cad-frame::after {
-	content: '';
-	position: absolute;
-	bottom: 0;
-	right: 0;
-	width: 6px;
-	height: 6px;
-	border-bottom: 1.5px solid rgba(16, 185, 129, 0.40);
-	border-right: 1.5px solid rgba(16, 185, 129, 0.40);
-	pointer-events: none;
+.diary-prose ul { list-style-type: disc; }
+.diary-prose ol { list-style-type: decimal; }
+.diary-prose li {
+	margin-bottom: 0.25em;
+	color: #d1d5db;
+}
+.diary-prose blockquote {
+	border-left: 2px solid #10b981;
+	padding-left: 0.85rem;
+	margin: 0.75em 0;
+	color: #9ca3af;
+	font-style: italic;
+}
+.diary-prose strong {
+	color: #f3f4f6;
+	font-weight: 600;
+}
+.diary-prose code {
+	font-family: var(--font-mono);
+	font-size: 0.85em;
+	background: rgba(255, 255, 255, 0.06);
+	padding: 0.1em 0.35em;
+	border-radius: 4px;
+	color: #34d399;
 }

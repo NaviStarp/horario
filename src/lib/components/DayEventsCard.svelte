@@ -2,14 +2,10 @@
 	import type { CalendarEvent, CalendarEventType } from '#lib/types/database';
 	import { EVENT_CATEGORIES } from '#lib/types/database';
 	import {
-		Calendar as CalendarIcon,
 		Plus,
 		CheckCircle2,
 		Circle,
 		Trash2,
-		Clock,
-		GraduationCap,
-		Bell,
 		Edit3
 	} from 'lucide-svelte';
 
@@ -50,38 +46,29 @@
 	let examsCount = $derived(dayEvents.filter((e) => e.category === 'examen' && !e.is_completed).length);
 </script>
 
-<div class="cad-frame bg-[#070d0a] rounded-[10px] border border-[rgba(255,255,255,0.08)] p-4 sm:p-5 transition-all">
-	<!-- Encabezado de la Tarjeta -->
-	<div class="flex items-center justify-between pb-3.5 border-b border-[rgba(255,255,255,0.08)] mb-3.5">
+<div class="glass-panel p-5 sm:p-6 transition-all">
+	<!-- Encabezado limpio -->
+	<div class="flex items-center justify-between mb-4">
 		<div class="flex items-center gap-2.5">
-			<div
-				class="p-2 rounded-[6px] bg-[#0a120e] border border-[rgba(16,185,129,0.32)] text-[#10b981] shadow-[0_0_8px_rgba(16,185,129,0.15)]"
-			>
-				<CalendarIcon class="w-4 h-4 stroke-[2.2]" />
-			</div>
-			<div>
-				<div class="flex items-center gap-2">
-					<h2 class="font-semibold text-sm sm:text-base text-[#f3f4f6]">
-						Eventos y Recordatorios
-					</h2>
-					{#if examsCount > 0}
-						<span
-							class="px-2 py-0.5 rounded-[4px] bg-[#ef4444]/15 border border-[#ef4444]/30 text-[10px] font-bold text-[#ef4444] animate-pulse"
-						>
-							{examsCount} {examsCount === 1 ? 'examen hoy' : 'exámenes hoy'}
-						</span>
-					{/if}
-				</div>
-				<p class="text-xs text-[#64748b]">
-					Exámenes, entregas y tareas programadas para esta fecha
-				</p>
-			</div>
+			<h2 class="font-semibold text-base text-[#f3f4f6] tracking-tight">
+				Agenda
+			</h2>
+			{#if dayEvents.length > 0}
+				<span class="text-xs font-mono px-2 py-0.5 rounded-full bg-white/[0.04] text-[#9ca3af]">
+					{dayEvents.length}
+				</span>
+			{/if}
+			{#if examsCount > 0}
+				<span class="px-2 py-0.5 rounded-full bg-[#ef4444]/15 text-[11px] font-medium text-[#ef4444]">
+					{examsCount} {examsCount === 1 ? 'examen' : 'exámenes'}
+				</span>
+			{/if}
 		</div>
 
 		<button
 			type="button"
 			onclick={onOpenAddModal}
-			class="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold text-[#010302] bg-[#10b981] hover:bg-[#34d399] rounded-[6px] shadow-[0_0_10px_rgba(16,185,129,0.2)] transition-all cursor-pointer"
+			class="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-medium text-[#030605] bg-[#10b981] hover:bg-[#34d399] rounded-full transition-all cursor-pointer"
 		>
 			<Plus class="w-3.5 h-3.5 stroke-[2.5]" />
 			<span>Añadir</span>
@@ -90,33 +77,32 @@
 
 	<!-- Lista de Eventos del Día -->
 	{#if dayEvents.length === 0}
-		<div
-			class="py-6 px-4 text-center rounded-[8px] border border-dashed border-[rgba(255,255,255,0.08)] bg-[#040806]/50"
-		>
-			<p class="text-xs text-[#64748b] mb-2.5">
-				No hay exámenes, tareas ni recordatorios para esta fecha.
+		<div class="py-5 px-3 flex items-center justify-between rounded-xl bg-white/[0.02]">
+			<p class="text-xs text-[#64748b]">
+				Sin exámenes ni tareas para este día.
 			</p>
 			<button
 				type="button"
 				onclick={onOpenAddModal}
-				class="inline-flex items-center gap-1.5 px-3 py-1 text-xs font-medium text-[#10b981] hover:text-[#34d399] bg-[#0a120e] border border-[rgba(16,185,129,0.32)] rounded-[5px] transition-colors cursor-pointer"
+				class="text-xs font-medium text-[#34d399] hover:underline cursor-pointer flex-shrink-0 ml-2"
 			>
-				<Plus class="w-3 h-3" />
-				<span>Programar un evento o examen</span>
+				+ Programar
 			</button>
 		</div>
 	{:else}
-		<div class="space-y-2">
+		<div class="space-y-1.5">
 			{#each dayEvents as event (event.id)}
 				{@const meta = EVENT_CATEGORIES[event.category as CalendarEventType] || EVENT_CATEGORIES.evento}
 				<div
-					class="group p-3 rounded-[8px] bg-[#09110d] border transition-all flex items-start justify-between gap-3
+					class="group relative pl-3.5 pr-2.5 py-2.5 rounded-xl transition-all flex items-start justify-between gap-2.5 overflow-hidden
 						{event.is_completed
-						? 'border-[rgba(255,255,255,0.05)] opacity-55'
-						: `${meta.borderClass} hover:border-[rgba(255,255,255,0.18)] hover:bg-[#0c1611]`}"
+							? 'opacity-50'
+							: 'bg-white/[0.02] hover:bg-white/[0.04]'}"
 				>
+					<!-- Barra lateral de color según categoría -->
+					<span class="absolute left-0 top-2 bottom-2 w-[3px] rounded-full {meta.dotClass}"></span>
+
 					<div class="flex items-start gap-2.5 flex-1 min-w-0">
-						<!-- Botón para completar / desmarcar -->
 						<button
 							type="button"
 							onclick={() => onToggleComplete(event.id, event.is_completed)}
@@ -131,45 +117,26 @@
 						</button>
 
 						<div class="flex-1 min-w-0">
-							<div class="flex flex-wrap items-center gap-1.5 mb-1">
-								<!-- Etiqueta de Categoría -->
-								<span
-									class="inline-flex items-center gap-1 px-2 py-0.5 rounded-[4px] text-[10px] font-semibold border {meta.badgeClass}"
-								>
-									{#if event.category === 'examen'}
-										<GraduationCap class="w-3 h-3" />
-									{:else if event.category === 'tarea'}
-										<CheckCircle2 class="w-3 h-3" />
-									{:else if event.category === 'recordatorio'}
-										<Bell class="w-3 h-3" />
-									{:else}
-										<CalendarIcon class="w-3 h-3" />
-									{/if}
-									<span>{meta.label}</span>
+							<div class="flex items-center gap-2 text-[11px] mb-0.5">
+								<span class="font-medium {meta.textClass}">
+									{meta.label}
 								</span>
-
-								<!-- Hora si existe -->
 								{#if event.event_time}
-									<span
-										class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-[4px] bg-[#0a120e] border border-[rgba(255,255,255,0.08)] text-[10px] text-[#9ca3af] font-mono"
-									>
-										<Clock class="w-2.5 h-2.5 text-[#10b981]" />
-										<span>{event.event_time.slice(0, 5)}</span>
+									<span class="text-[#64748b] font-mono">
+										· {event.event_time.slice(0, 5)}
 									</span>
 								{/if}
 							</div>
 
-							<!-- Título -->
 							<p
-								class="text-xs font-medium leading-snug break-words
+								class="text-sm font-medium leading-snug break-words
 									{event.is_completed ? 'line-through text-[#64748b]' : 'text-[#f3f4f6]'}"
 							>
 								{event.title}
 							</p>
 
-							<!-- Descripción si existe -->
 							{#if event.description}
-								<p class="text-[11px] text-[#9ca3af] mt-1 leading-relaxed whitespace-pre-line">
+								<p class="text-xs text-[#9ca3af] mt-1 leading-relaxed whitespace-pre-line">
 									{event.description}
 								</p>
 							{/if}
@@ -177,11 +144,11 @@
 					</div>
 
 					<!-- Acciones -->
-					<div class="flex items-center gap-1 opacity-80 group-hover:opacity-100 flex-shrink-0">
+					<div class="flex items-center gap-0.5 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity flex-shrink-0">
 						<button
 							type="button"
 							onclick={() => onEditEvent(event)}
-							class="p-1 rounded-[4px] text-[#64748b] hover:text-[#f3f4f6] hover:bg-[#0a120e] transition-colors cursor-pointer"
+							class="p-1.5 rounded-lg text-[#64748b] hover:text-[#f3f4f6] hover:bg-white/[0.05] transition-colors cursor-pointer"
 							title="Editar evento"
 						>
 							<Edit3 class="w-3.5 h-3.5" />
@@ -190,7 +157,7 @@
 						<button
 							type="button"
 							onclick={() => onDeleteEvent(event.id)}
-							class="p-1 rounded-[4px] text-[#64748b] hover:text-[#ef4444] hover:bg-[#ef4444]/10 transition-colors cursor-pointer"
+							class="p-1.5 rounded-lg text-[#64748b] hover:text-[#ef4444] hover:bg-[#ef4444]/10 transition-colors cursor-pointer"
 							title="Eliminar evento"
 						>
 							<Trash2 class="w-3.5 h-3.5" />

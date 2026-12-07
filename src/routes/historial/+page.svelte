@@ -18,9 +18,7 @@
 		GraduationCap,
 		Bell,
 		Trash2,
-		Edit3,
-		Clock,
-		Sparkles
+		Edit3
 	} from 'lucide-svelte';
 
 	let { data }: PageProps = $props();
@@ -350,106 +348,80 @@
 	}
 </script>
 
-<div class="space-y-6 pb-12 font-sans">
-	<!-- Encabezado de Calendario & Historial -->
-	<div
-		class="cad-frame bg-[#070d0a] rounded-[10px] p-4 sm:p-5 border border-[rgba(255,255,255,0.08)] flex flex-col md:flex-row md:items-center justify-between gap-4"
-	>
-		<div class="flex items-center gap-3">
-			<div
-				class="p-2.5 rounded-[8px] bg-[#0a120e] border border-[rgba(16,185,129,0.32)] text-[#10b981] shadow-[0_0_12px_rgba(16,185,129,0.18)]"
-			>
-				<Calendar class="w-5 h-5 stroke-[2.2]" />
-			</div>
-			<div>
-				<div class="flex flex-wrap items-center gap-2">
-					<h1 class="text-base sm:text-lg font-bold text-[#f3f4f6]">
-						Calendario, Exámenes &amp; Tareas
-					</h1>
-					{#if totalMonthExams > 0}
-						<span
-							class="px-2 py-0.5 rounded-[4px] bg-[#ef4444]/15 border border-[#ef4444]/30 text-[11px] font-bold text-[#ef4444]"
-						>
-							{totalMonthExams} {totalMonthExams === 1 ? 'examen' : 'exámenes'} este mes
-						</span>
-					{/if}
-					{#if pendingMonthTasks > 0}
-						<span
-							class="px-2 py-0.5 rounded-[4px] bg-[#38bdf8]/15 border border-[#38bdf8]/30 text-[11px] font-medium text-[#38bdf8]"
-						>
-							{pendingMonthTasks} {pendingMonthTasks === 1 ? 'tarea pendiente' : 'tareas pendientes'}
-						</span>
-					{/if}
-				</div>
-				<p class="text-xs text-[#64748b] mt-0.5">
-					Planifica tus fechas clave, exámenes, entregas y revisa tu constancia diaria
-				</p>
+<div class="space-y-6 pb-8 font-sans">
+	<!-- Encabezado limpio -->
+	<div class="flex flex-col md:flex-row md:items-center justify-between gap-4 px-1">
+		<div>
+			<div class="flex flex-wrap items-center gap-2.5">
+				<h1 class="text-xl sm:text-2xl font-bold text-[#f3f4f6] tracking-tight">
+					{MONTH_NAMES[currentMonth]} {currentYear}
+				</h1>
+				{#if totalMonthExams > 0}
+					<span class="px-2.5 py-0.5 rounded-full bg-[#ef4444]/15 text-[11px] font-medium text-[#ef4444]">
+						{totalMonthExams} {totalMonthExams === 1 ? 'examen' : 'exámenes'}
+					</span>
+				{/if}
+				{#if pendingMonthTasks > 0}
+					<span class="px-2.5 py-0.5 rounded-full bg-[#38bdf8]/15 text-[11px] font-medium text-[#38bdf8]">
+						{pendingMonthTasks} {pendingMonthTasks === 1 ? 'tarea' : 'tareas'}
+					</span>
+				{/if}
 			</div>
 		</div>
 
 		<div class="flex flex-wrap items-center gap-2 self-start md:self-center text-xs">
-			<!-- Botón "+ Añadir Evento" destacado -->
 			<button
 				type="button"
 				onclick={() => openAddModal()}
-				class="inline-flex items-center gap-1.5 px-3 py-1.5 font-semibold text-xs text-[#010302] bg-[#10b981] hover:bg-[#34d399] rounded-[6px] shadow-[0_0_12px_rgba(16,185,129,0.25)] transition-all cursor-pointer mr-1"
+				class="inline-flex items-center gap-1.5 px-3.5 py-2 font-medium text-xs text-[#030605] bg-[#10b981] hover:bg-[#34d399] rounded-full transition-all cursor-pointer"
 			>
 				<Plus class="w-3.5 h-3.5 stroke-[2.5]" />
-				<span>Añadir Evento</span>
+				<span>Añadir evento</span>
 			</button>
 
-			<!-- Controles de Mes -->
-			<div class="flex items-center bg-[#0a120e] rounded-[6px] border border-[rgba(255,255,255,0.08)] p-0.5">
+			<div class="flex items-center bg-white/[0.03] rounded-full border border-white/[0.06] p-1">
 				<button
 					type="button"
 					onclick={goToPreviousMonth}
-					class="p-1.5 rounded-[4px] text-[#9ca3af] hover:text-[#f3f4f6] hover:bg-[#070d0a] transition-all cursor-pointer"
+					class="p-1.5 rounded-full text-[#9ca3af] hover:text-[#f3f4f6] hover:bg-white/[0.05] transition-all cursor-pointer"
 					title="Mes anterior"
 					aria-label="Mes anterior"
 				>
-					<ChevronLeft class="w-4 h-4 text-[#10b981]" />
+					<ChevronLeft class="w-4 h-4" />
 				</button>
 
-				<span class="font-semibold text-xs text-[#f3f4f6] min-w-[120px] text-center px-2">
-					{MONTH_NAMES[currentMonth]} {currentYear}
-				</span>
+				<button
+					type="button"
+					onclick={goToCurrentMonth}
+					class="px-3 py-1 rounded-full font-medium text-[#9ca3af] hover:text-[#34d399] transition-colors cursor-pointer"
+				>
+					Hoy
+				</button>
 
 				<button
 					type="button"
 					onclick={goToNextMonth}
-					class="p-1.5 rounded-[4px] text-[#9ca3af] hover:text-[#f3f4f6] hover:bg-[#070d0a] transition-all cursor-pointer"
+					class="p-1.5 rounded-full text-[#9ca3af] hover:text-[#f3f4f6] hover:bg-white/[0.05] transition-all cursor-pointer"
 					title="Mes siguiente"
 					aria-label="Mes siguiente"
 				>
-					<ChevronRight class="w-4 h-4 text-[#10b981]" />
+					<ChevronRight class="w-4 h-4" />
 				</button>
 			</div>
-
-			<button
-				type="button"
-				onclick={goToCurrentMonth}
-				class="px-2.5 py-1.5 text-xs font-medium text-[#10b981] bg-[#0a120e] border border-[rgba(16,185,129,0.32)] hover:border-[#10b981] rounded-[6px] transition-all cursor-pointer"
-			>
-				Hoy
-			</button>
 		</div>
 	</div>
 
 	<!-- Rejilla del Calendario Mensual -->
-	<div
-		class="cad-frame bg-[#070d0a] rounded-[10px] border border-[rgba(255,255,255,0.08)] overflow-hidden shadow-[0_0_20px_rgba(0,0,0,0.5)]"
-	>
+	<div class="glass-panel overflow-hidden">
 		<!-- Cabecera Días de la Semana -->
-		<div
-			class="grid grid-cols-7 border-b border-[rgba(255,255,255,0.08)] bg-[#040806] text-center text-xs font-semibold text-[#64748b] py-2"
-		>
+		<div class="grid grid-cols-7 border-b border-white/[0.06] text-center text-[11px] font-medium text-[#64748b] py-2.5">
 			{#each DAY_NAMES as day}
 				<div>{day}</div>
 			{/each}
 		</div>
 
 		<!-- Celdas de Días -->
-		<div class="grid grid-cols-7 divide-x divide-y divide-[rgba(255,255,255,0.08)]">
+		<div class="grid grid-cols-7 divide-x divide-y divide-white/[0.05]">
 			{#each calendarDays as cell (cell.dateStr)}
 				{@const hasDiary = Boolean(cell.log?.diary_content && cell.log.diary_content.trim())}
 				{@const completedCount = cell.log?.completed_blocks?.length || 0}
@@ -457,17 +429,17 @@
 				{@const cellEvents = cell.events}
 
 				<div
-					class="group min-h-[100px] sm:min-h-[120px] p-2 flex flex-col justify-between transition-all relative
-						{cell.isCurrentMonth ? 'bg-[#070d0a] hover:bg-[#0c1611]' : 'bg-[#020503] opacity-40 hover:opacity-85'}
-						{cell.isToday ? 'ring-1 ring-[#10b981] ring-inset bg-[#0e1813] oled-glow' : ''}"
+					class="group min-h-[78px] sm:min-h-[115px] p-1.5 sm:p-2.5 flex flex-col justify-between transition-colors relative
+						{cell.isCurrentMonth ? 'hover:bg-white/[0.025]' : 'opacity-35 hover:opacity-75'}
+						{cell.isToday ? 'bg-[#10b981]/[0.07]' : ''}"
 				>
-					<!-- Cabecera de la celda: Número de día, ánimo y botón + rápido -->
+					<!-- Cabecera de la celda -->
 					<div class="flex items-center justify-between mb-1">
 						<a
 							href="{resolve('/')}?date={cell.dateStr}"
-							class="text-xs font-semibold {cell.isToday
-								? 'w-5 h-5 rounded-[4px] bg-[#10b981] text-[#010302] flex items-center justify-center font-bold shadow-[0_0_8px_#10b981]'
-								: 'text-[#f3f4f6] hover:text-[#10b981]'}"
+							class="text-xs font-medium {cell.isToday
+								? 'w-6 h-6 rounded-full bg-[#10b981] text-[#030605] flex items-center justify-center font-bold'
+								: 'text-[#e5e7eb] hover:text-[#34d399]'}"
 							title="Ir al panel de este día"
 						>
 							{cell.dayNumber}
@@ -475,82 +447,77 @@
 
 						<div class="flex items-center gap-1">
 							{#if mood}
-								<span class="text-xs" title="Estado de ánimo">{mood}</span>
+								<span class="text-xs hidden sm:inline" title="Estado de ánimo">{mood}</span>
 							{/if}
 
-							<!-- Botón rápido + para añadir evento en esta fecha concreta -->
 							<button
 								type="button"
 								onclick={() => openAddModal(cell.dateStr)}
-								class="opacity-0 group-hover:opacity-100 p-0.5 rounded text-[#64748b] hover:text-[#10b981] hover:bg-[#0a120e] transition-all cursor-pointer"
-								title="Añadir evento en el {cell.dateStr}"
+								class="opacity-0 group-hover:opacity-100 p-0.5 rounded-full text-[#64748b] hover:text-[#34d399] hover:bg-white/[0.05] transition-all cursor-pointer hidden sm:inline-flex"
+								title="Añadir evento en {cell.dateStr}"
 							>
 								<Plus class="w-3.5 h-3.5" />
 							</button>
 						</div>
 					</div>
 
-					<!-- Indicadores de Eventos del día -->
-					<div class="space-y-1 flex-1 overflow-hidden my-0.5">
+					<!-- Eventos del día: puntos en móvil, etiquetas limpias en escritorio -->
+					<div class="flex-1 overflow-hidden my-0.5">
 						{#if cellEvents.length > 0}
-							{#each cellEvents.slice(0, 2) as ev (ev.id)}
-								{@const meta = EVENT_CATEGORIES[ev.category as CalendarEventType] || EVENT_CATEGORIES.evento}
-								<button
-									type="button"
-									onclick={() => openEditModal(ev)}
-									class="w-full text-left flex items-center gap-1 px-1.5 py-0.5 rounded-[4px] text-[10px] font-medium border truncate transition-all cursor-pointer
-										{ev.is_completed
-										? 'bg-[#0a120e]/60 text-[#64748b] border-transparent line-through'
-										: `${meta.bgClass} ${meta.textClass} ${meta.borderClass} hover:brightness-125`}"
-									title="{meta.label}: {ev.title} {ev.event_time ? `(${ev.event_time.slice(0, 5)})` : ''}"
-								>
-									{#if ev.category === 'examen'}
-										<GraduationCap class="w-2.5 h-2.5 flex-shrink-0" />
-									{:else if ev.category === 'tarea'}
-										<CheckCircle2 class="w-2.5 h-2.5 flex-shrink-0" />
-									{:else if ev.category === 'recordatorio'}
-										<Bell class="w-2.5 h-2.5 flex-shrink-0" />
-									{:else}
-										<span class="w-1.5 h-1.5 rounded-full {meta.dotClass} flex-shrink-0"></span>
-									{/if}
-									<span class="truncate">{ev.title}</span>
-								</button>
-							{/each}
+							<!-- Móvil: puntos de color compactos -->
+							<div class="flex sm:hidden flex-wrap gap-1 pt-0.5">
+								{#each cellEvents.slice(0, 4) as ev (ev.id)}
+									{@const meta = EVENT_CATEGORIES[ev.category as CalendarEventType] || EVENT_CATEGORIES.evento}
+									<span class="w-1.5 h-1.5 rounded-full {meta.dotClass} {ev.is_completed ? 'opacity-40' : ''}"></span>
+								{/each}
+							</div>
 
-							{#if cellEvents.length > 2}
-								<span class="text-[9px] text-[#64748b] font-medium pl-1 block">
-									+{cellEvents.length - 2} más
-								</span>
-							{/if}
+							<!-- Escritorio: chips sutiles -->
+							<div class="hidden sm:block space-y-1">
+								{#each cellEvents.slice(0, 2) as ev (ev.id)}
+									{@const meta = EVENT_CATEGORIES[ev.category as CalendarEventType] || EVENT_CATEGORIES.evento}
+									<button
+										type="button"
+										onclick={() => openEditModal(ev)}
+										class="w-full text-left flex items-center gap-1.5 px-1.5 py-0.5 rounded-md text-[10px] font-medium truncate transition-all cursor-pointer
+											{ev.is_completed
+											? 'text-[#64748b] line-through'
+											: `${meta.bgClass} ${meta.textClass} hover:brightness-125`}"
+										title="{meta.label}: {ev.title} {ev.event_time ? `(${ev.event_time.slice(0, 5)})` : ''}"
+									>
+										<span class="w-1.5 h-1.5 rounded-full {meta.dotClass} flex-shrink-0"></span>
+										<span class="truncate">{ev.title}</span>
+									</button>
+								{/each}
+
+								{#if cellEvents.length > 2}
+									<span class="text-[10px] text-[#64748b] pl-1 block">
+										+{cellEvents.length - 2} más
+									</span>
+								{/if}
+							</div>
 						{/if}
 					</div>
 
-					<!-- Pie de celda: Rutinas completadas y diario -->
-					<div class="pt-1 border-t border-[rgba(255,255,255,0.04)] flex items-center justify-between text-[10px]">
-						<div class="flex items-center gap-1.5 truncate">
+					<!-- Pie de celda -->
+					<div class="flex items-center justify-between text-[10px] pt-1">
+						<div class="flex items-center gap-1.5">
 							{#if completedCount > 0}
-								<span
-									class="inline-flex items-center gap-0.5 text-[10px] text-[#10b981] font-medium"
-									title="{completedCount} hábitos completados"
-								>
-									<span class="w-1.5 h-1.5 rounded-full bg-[#10b981] shadow-[0_0_3px_#10b981]"></span>
-									<span>{completedCount}</span>
+								<span class="inline-flex items-center gap-1 text-[#34d399]" title="{completedCount} bloques completados">
+									<span class="w-1.5 h-1.5 rounded-full bg-[#10b981]"></span>
+									<span class="hidden sm:inline">{completedCount}</span>
 								</span>
 							{/if}
 
 							{#if hasDiary}
-								<span
-									class="w-1.5 h-1.5 rounded-full bg-[#38bdf8]"
-									title="Diario personal escrito"
-								></span>
+								<span class="w-1.5 h-1.5 rounded-full bg-[#38bdf8]" title="Diario escrito"></span>
 							{/if}
 						</div>
 
-						<!-- Enlace para abrir el día en el dashboard -->
 						<a
 							href="{resolve('/')}?date={cell.dateStr}"
-							class="text-[#64748b] hover:text-[#10b981] opacity-0 group-hover:opacity-100 transition-opacity"
-							title="Abrir día en el dashboard"
+							class="text-[#64748b] hover:text-[#34d399] opacity-0 group-hover:opacity-100 transition-opacity hidden sm:inline"
+							title="Abrir día"
 						>
 							<ArrowRight class="w-3 h-3" />
 						</a>
@@ -560,83 +527,81 @@
 		</div>
 	</div>
 
-	<!-- Sección Inferior: Lista Completa de Eventos del Mes -->
-	<div class="cad-frame bg-[#070d0a] rounded-[10px] p-4 sm:p-5 border border-[rgba(255,255,255,0.08)] space-y-4">
-		<!-- Encabezado y Filtros -->
-		<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-[rgba(255,255,255,0.08)]">
-			<div>
-				<h2 class="text-sm sm:text-base font-semibold text-[#f3f4f6]">
-					Eventos, Exámenes y Recordatorios de {MONTH_NAMES[currentMonth]} {currentYear}
+	<!-- Lista de Eventos del Mes -->
+	<div class="glass-panel p-5 sm:p-6 space-y-4">
+		<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+			<div class="flex items-center gap-2.5">
+				<h2 class="text-base font-semibold text-[#f3f4f6] tracking-tight">
+					Eventos de {MONTH_NAMES[currentMonth]}
 				</h2>
-				<p class="text-xs text-[#64748b]">
-					Total de {monthEvents.length} {monthEvents.length === 1 ? 'evento programado' : 'eventos programados'} para este mes
-				</p>
+				<span class="text-xs font-mono px-2 py-0.5 rounded-full bg-white/[0.04] text-[#9ca3af]">
+					{monthEvents.length}
+				</span>
 			</div>
 
-			<!-- Filtros de categoría -->
-			<div class="flex flex-wrap items-center gap-1.5 bg-[#0a120e] p-1 rounded-[6px] border border-[rgba(255,255,255,0.08)] text-xs">
+			<!-- Filtros -->
+			<div class="flex flex-wrap items-center gap-1 bg-white/[0.03] p-1 rounded-full border border-white/[0.06] text-xs">
 				<button
 					type="button"
 					onclick={() => (categoryFilter = 'todos')}
-					class="px-2.5 py-1 rounded-[4px] font-medium transition-colors cursor-pointer
-						{categoryFilter === 'todos' ? 'bg-[#10b981] text-[#010302] font-semibold' : 'text-[#9ca3af] hover:text-[#f3f4f6]'}"
+					class="px-3 py-1 rounded-full font-medium transition-colors cursor-pointer
+						{categoryFilter === 'todos' ? 'bg-[#10b981] text-[#030605] font-semibold' : 'text-[#9ca3af] hover:text-[#f3f4f6]'}"
 				>
-					Todos ({monthEvents.length})
+					Todos
 				</button>
 				<button
 					type="button"
 					onclick={() => (categoryFilter = 'examen')}
-					class="px-2.5 py-1 rounded-[4px] font-medium transition-colors cursor-pointer
-						{categoryFilter === 'examen' ? 'bg-[#ef4444] text-[#010302] font-semibold' : 'text-[#ef4444] hover:bg-[#ef4444]/10'}"
+					class="px-3 py-1 rounded-full font-medium transition-colors cursor-pointer
+						{categoryFilter === 'examen' ? 'bg-[#ef4444] text-[#030605] font-semibold' : 'text-[#ef4444] hover:bg-[#ef4444]/10'}"
 				>
-					Exámenes ({monthEvents.filter((e) => e.category === 'examen').length})
+					Exámenes
 				</button>
 				<button
 					type="button"
 					onclick={() => (categoryFilter = 'tarea')}
-					class="px-2.5 py-1 rounded-[4px] font-medium transition-colors cursor-pointer
-						{categoryFilter === 'tarea' ? 'bg-[#38bdf8] text-[#010302] font-semibold' : 'text-[#38bdf8] hover:bg-[#38bdf8]/10'}"
+					class="px-3 py-1 rounded-full font-medium transition-colors cursor-pointer
+						{categoryFilter === 'tarea' ? 'bg-[#38bdf8] text-[#030605] font-semibold' : 'text-[#38bdf8] hover:bg-[#38bdf8]/10'}"
 				>
-					Tareas ({monthEvents.filter((e) => e.category === 'tarea').length})
+					Tareas
 				</button>
 				<button
 					type="button"
 					onclick={() => (categoryFilter = 'recordatorio')}
-					class="px-2.5 py-1 rounded-[4px] font-medium transition-colors cursor-pointer
-						{categoryFilter === 'recordatorio' ? 'bg-[#f59e0b] text-[#010302] font-semibold' : 'text-[#f59e0b] hover:bg-[#f59e0b]/10'}"
+					class="px-3 py-1 rounded-full font-medium transition-colors cursor-pointer
+						{categoryFilter === 'recordatorio' ? 'bg-[#f59e0b] text-[#030605] font-semibold' : 'text-[#f59e0b] hover:bg-[#f59e0b]/10'}"
 				>
-					Recordatorios ({monthEvents.filter((e) => e.category === 'recordatorio').length})
+					Recordatorios
 				</button>
 			</div>
 		</div>
 
-		<!-- Lista de Eventos -->
 		{#if filteredMonthEvents.length === 0}
-			<div class="py-8 text-center border border-dashed border-[rgba(255,255,255,0.08)] rounded-[8px] space-y-2">
-				<p class="text-xs text-[#64748b]">
-					No hay eventos {categoryFilter !== 'todos' ? `de tipo ${categoryFilter}` : ''} para {MONTH_NAMES[currentMonth]}.
+			<div class="py-6 text-center rounded-xl bg-white/[0.02]">
+				<p class="text-xs text-[#64748b] mb-2">
+					No hay eventos {categoryFilter !== 'todos' ? `de tipo ${categoryFilter}` : ''} en {MONTH_NAMES[currentMonth]}.
 				</p>
 				<button
 					type="button"
 					onclick={() => openAddModal()}
-					class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-[#10b981] bg-[#0a120e] border border-[rgba(16,185,129,0.32)] rounded-[6px] hover:border-[#10b981] transition-all cursor-pointer"
+					class="text-xs font-medium text-[#34d399] hover:underline cursor-pointer"
 				>
-					<Plus class="w-3.5 h-3.5" />
-					<span>Añadir el primer evento</span>
+					+ Añadir evento
 				</button>
 			</div>
 		{:else}
-			<div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+			<div class="grid grid-cols-1 md:grid-cols-2 gap-2.5">
 				{#each filteredMonthEvents as ev (ev.id)}
 					{@const meta = EVENT_CATEGORIES[ev.category as CalendarEventType] || EVENT_CATEGORIES.evento}
 					<div
-						class="p-3.5 rounded-[8px] bg-[#09110d] border transition-all flex items-start justify-between gap-3 group
+						class="relative pl-3.5 pr-3 py-3 rounded-xl transition-all flex items-start justify-between gap-3 group overflow-hidden
 							{ev.is_completed
-							? 'border-[rgba(255,255,255,0.05)] opacity-60'
-							: `${meta.borderClass} hover:border-[rgba(255,255,255,0.18)] hover:bg-[#0c1611]`}"
+							? 'opacity-50'
+							: 'bg-white/[0.02] hover:bg-white/[0.04]'}"
 					>
+						<span class="absolute left-0 top-2.5 bottom-2.5 w-[3px] rounded-full {meta.dotClass}"></span>
+
 						<div class="flex items-start gap-2.5 flex-1 min-w-0">
-							<!-- Botón checkbox -->
 							<button
 								type="button"
 								onclick={() => handleToggleComplete(ev.id, ev.is_completed)}
@@ -651,22 +616,15 @@
 							</button>
 
 							<div class="flex-1 min-w-0">
-								<!-- Metadatos de Fecha y Categoría -->
-								<div class="flex flex-wrap items-center gap-1.5 mb-1">
-									<!-- Fecha -->
+								<div class="flex flex-wrap items-center gap-2 text-[11px] mb-0.5">
 									<a
 										href="{resolve('/')}?date={ev.event_date}"
-										class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-[4px] bg-[#0a120e] border border-[rgba(255,255,255,0.08)] text-[10px] text-[#f3f4f6] font-mono hover:border-[#10b981] transition-colors"
+										class="font-mono text-[#9ca3af] hover:text-[#34d399] transition-colors"
 										title="Ver en el dashboard"
 									>
-										<Calendar class="w-2.5 h-2.5 text-[#10b981]" />
-										<span>{ev.event_date}</span>
+										{ev.event_date}
 									</a>
-
-									<!-- Categoría -->
-									<span
-										class="inline-flex items-center gap-1 px-2 py-0.5 rounded-[4px] text-[10px] font-semibold border {meta.badgeClass}"
-									>
+									<span class="font-medium {meta.textClass} inline-flex items-center gap-1">
 										{#if ev.category === 'examen'}
 											<GraduationCap class="w-3 h-3" />
 										{:else if ev.category === 'tarea'}
@@ -676,43 +634,35 @@
 										{:else}
 											<Calendar class="w-3 h-3" />
 										{/if}
-										<span>{meta.label}</span>
+										{meta.label}
 									</span>
-
-									<!-- Hora si existe -->
 									{#if ev.event_time}
-										<span
-											class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-[4px] bg-[#0a120e] border border-[rgba(255,255,255,0.08)] text-[10px] text-[#9ca3af] font-mono"
-										>
-											<Clock class="w-2.5 h-2.5 text-[#10b981]" />
-											<span>{ev.event_time.slice(0, 5)}</span>
+										<span class="text-[#64748b] font-mono">
+											· {ev.event_time.slice(0, 5)}
 										</span>
 									{/if}
 								</div>
 
-								<!-- Título -->
 								<p
-									class="text-xs font-semibold leading-snug break-words
+									class="text-sm font-medium leading-snug break-words
 										{ev.is_completed ? 'line-through text-[#64748b]' : 'text-[#f3f4f6]'}"
 								>
 									{ev.title}
 								</p>
 
-								<!-- Descripción -->
 								{#if ev.description}
-									<p class="text-[11px] text-[#9ca3af] mt-1 leading-relaxed whitespace-pre-line">
+									<p class="text-xs text-[#9ca3af] mt-1 leading-relaxed whitespace-pre-line">
 										{ev.description}
 									</p>
 								{/if}
 							</div>
 						</div>
 
-						<!-- Acciones -->
-						<div class="flex items-center gap-1 opacity-80 group-hover:opacity-100 flex-shrink-0">
+						<div class="flex items-center gap-0.5 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity flex-shrink-0">
 							<button
 								type="button"
 								onclick={() => openEditModal(ev)}
-								class="p-1 rounded-[4px] text-[#64748b] hover:text-[#f3f4f6] hover:bg-[#0a120e] transition-colors cursor-pointer"
+								class="p-1.5 rounded-lg text-[#64748b] hover:text-[#f3f4f6] hover:bg-white/[0.05] transition-colors cursor-pointer"
 								title="Editar"
 							>
 								<Edit3 class="w-3.5 h-3.5" />
@@ -721,7 +671,7 @@
 							<button
 								type="button"
 								onclick={() => handleDeleteEvent(ev.id)}
-								class="p-1 rounded-[4px] text-[#64748b] hover:text-[#ef4444] hover:bg-[#ef4444]/10 transition-colors cursor-pointer"
+								class="p-1.5 rounded-lg text-[#64748b] hover:text-[#ef4444] hover:bg-[#ef4444]/10 transition-colors cursor-pointer"
 								title="Eliminar"
 							>
 								<Trash2 class="w-3.5 h-3.5" />
