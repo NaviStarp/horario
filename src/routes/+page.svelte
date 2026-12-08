@@ -12,24 +12,25 @@
 	} from '#lib/utils/timeHelpers';
 
 	import ScheduleList from '#lib/components/ScheduleList.svelte';
+	import NowSpotlight from '#lib/components/NowSpotlight.svelte';
 	import QuickNotes from '#lib/components/QuickNotes.svelte';
 	import DiaryEditor from '#lib/components/DiaryEditor.svelte';
 	import DayEventsCard from '#lib/components/DayEventsCard.svelte';
 	import CalendarEventModal from '#lib/components/CalendarEventModal.svelte';
 	import { auth } from '#lib/auth.svelte';
+	import { ui } from '#lib/ui.svelte';
 	import { page } from '$app/state';
 
 	import {
 		ChevronLeft,
 		ChevronRight,
 		Calendar as CalendarIcon,
-		RotateCcw
+		RotateCcw,
+		StickyNote,
+		BookOpen
 	} from 'lucide-svelte';
 
 	let { data }: PageProps = $props();
-
-	type ViewTab = 'todo' | 'horario' | 'eventos' | 'notas' | 'diario';
-	let activeView = $state<ViewTab>('todo');
 
 	let viewingDate = $state(getTodayString());
 	let blocks = $state<ScheduleBlock[]>([]);
@@ -587,8 +588,8 @@
 </script>
 
 <div class="space-y-6 pb-8">
-	<!-- Cabecera del Día limpia y sin cajas pesadas -->
-	<section class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 px-1">
+	<!-- Cabecera del Día (en móvil se oculta en Notas para captura inmediata, visible en Hoy y Diario) -->
+	<section class="{ui.mobileSection === 'notas' ? 'hidden lg:flex' : 'flex'} flex-col sm:flex-row sm:items-center justify-between gap-4 px-1">
 		<div class="flex items-center gap-3">
 			<div class="relative">
 				<input
@@ -671,87 +672,17 @@
 		</div>
 	</section>
 
-	<!-- Selector rápido de sección solo en móvil/tablet -->
-	<nav aria-label="Secciones" class="lg:hidden flex items-center gap-1.5 overflow-x-auto pb-1">
-		<button
-			type="button"
-			onclick={() => (activeView = 'todo')}
-			class="px-3.5 py-2 rounded-full text-xs font-medium whitespace-nowrap transition-all cursor-pointer
-				{activeView === 'todo'
-					? 'bg-[#10b981] text-[#030605] font-semibold'
-					: 'bg-white/[0.04] text-[#9ca3af] hover:text-[#f3f4f6]'}"
-		>
-			Todo
-		</button>
-
-		<button
-			type="button"
-			onclick={() => (activeView = 'horario')}
-			class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-medium whitespace-nowrap transition-all cursor-pointer
-				{activeView === 'horario'
-					? 'bg-[#10b981] text-[#030605] font-semibold'
-					: 'bg-white/[0.04] text-[#9ca3af] hover:text-[#f3f4f6]'}"
-		>
-			<span>Horario</span>
-			{#if todayBlocksCount > 0}
-				<span class="opacity-75 font-mono text-[11px]">{todayCompletedCount}/{todayBlocksCount}</span>
-			{/if}
-		</button>
-
-		<button
-			type="button"
-			onclick={() => (activeView = 'eventos')}
-			class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-medium whitespace-nowrap transition-all cursor-pointer
-				{activeView === 'eventos'
-					? 'bg-[#10b981] text-[#030605] font-semibold'
-					: 'bg-white/[0.04] text-[#9ca3af] hover:text-[#f3f4f6]'}"
-		>
-			<span>Agenda</span>
-			{#if todayEvents.length > 0}
-				<span class="px-1.5 rounded-full text-[10px] font-mono {pendingExamsCount > 0 && activeView !== 'eventos' ? 'bg-[#ef4444]/20 text-[#ef4444]' : 'opacity-75'}">
-					{todayEvents.length}
-				</span>
-			{/if}
-		</button>
-
-		<button
-			type="button"
-			onclick={() => (activeView = 'notas')}
-			class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-medium whitespace-nowrap transition-all cursor-pointer
-				{activeView === 'notas'
-					? 'bg-[#10b981] text-[#030605] font-semibold'
-					: 'bg-white/[0.04] text-[#9ca3af] hover:text-[#f3f4f6]'}"
-		>
-			<span>Notas</span>
-			{#if activeNotesCount > 0}
-				<span class="opacity-75 font-mono text-[11px]">{activeNotesCount}</span>
-			{/if}
-		</button>
-
-		<button
-			type="button"
-			onclick={() => (activeView = 'diario')}
-			class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-medium whitespace-nowrap transition-all cursor-pointer
-				{activeView === 'diario'
-					? 'bg-[#10b981] text-[#030605] font-semibold'
-					: 'bg-white/[0.04] text-[#9ca3af] hover:text-[#f3f4f6]'}"
-		>
-			<span>Diario</span>
-			{#if hasDiary}
-				<span class="w-1.5 h-1.5 rounded-full {activeView === 'diario' ? 'bg-[#030605]' : 'bg-[#10b981]'}"></span>
-			{/if}
-		</button>
-	</nav>
-
-	<!-- Vista Principal o Skeleton -->
+	<!-- Vista Principal en 2 Zonas (Escritorio) o Sección Activa (Móvil) -->
 	{#if isLoading}
-		<div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start animate-pulse">
-			<div class="lg:col-span-6 xl:col-span-4 glass-panel p-6 space-y-4">
-				<div class="h-5 w-24 bg-white/[0.06] rounded-full"></div>
-				<div class="h-[3px] w-full bg-white/[0.05] rounded-full"></div>
-				<div class="space-y-3 pt-2">
+		<div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start animate-pulse">
+			<div class="lg:col-span-7 space-y-5">
+				<div class="glass-panel p-6 h-28"></div>
+				<div class="glass-panel p-6 h-24"></div>
+				<div class="glass-panel p-6 space-y-3">
+					<div class="h-5 w-24 bg-white/[0.06] rounded-full"></div>
+					<div class="h-[3px] w-full bg-white/[0.05] rounded-full"></div>
 					{#each [1, 2, 3, 4] as _}
-						<div class="flex items-center gap-3">
+						<div class="flex items-center gap-3 pt-2">
 							<div class="w-10 h-4 bg-white/[0.04] rounded"></div>
 							<div class="w-5 h-5 rounded-full bg-white/[0.06]"></div>
 							<div class="flex-1 h-10 bg-white/[0.03] rounded-xl"></div>
@@ -760,34 +691,34 @@
 				</div>
 			</div>
 
-			<div class="lg:col-span-6 xl:col-span-4 space-y-5">
-				<div class="glass-panel p-6 space-y-3">
-					<div class="h-5 w-20 bg-white/[0.06] rounded-full"></div>
-					<div class="h-14 w-full bg-white/[0.03] rounded-xl"></div>
-				</div>
-				<div class="glass-panel p-6 space-y-3">
-					<div class="h-5 w-28 bg-white/[0.06] rounded-full"></div>
-					<div class="h-10 w-full bg-white/[0.03] rounded-xl"></div>
-					<div class="h-12 w-full bg-white/[0.02] rounded-xl"></div>
-				</div>
-			</div>
-
-			<div class="lg:col-span-12 xl:col-span-4">
+			<div class="hidden lg:block lg:col-span-5">
 				<div class="glass-panel p-6 space-y-4">
-					<div class="h-5 w-20 bg-white/[0.06] rounded-full"></div>
-					<div class="flex gap-2">
-						{#each [1, 2, 3, 4, 5] as _}
-							<div class="w-8 h-8 rounded-full bg-white/[0.04]"></div>
-						{/each}
-					</div>
-					<div class="h-52 w-full bg-white/[0.03] rounded-xl"></div>
+					<div class="h-9 w-full bg-white/[0.04] rounded-full"></div>
+					<div class="h-64 w-full bg-white/[0.02] rounded-xl"></div>
 				</div>
 			</div>
 		</div>
 	{:else}
-		<div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-			<!-- Columna 1: Horario -->
-			<div class="lg:col-span-6 xl:col-span-4 {activeView === 'todo' || activeView === 'horario' ? 'block' : 'hidden lg:block'}">
+		<div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+			<!-- ZONA IZQUIERDA (Protagonista): En curso + Agenda + Horario -->
+			<div class="lg:col-span-7 space-y-5 {ui.mobileSection === 'hoy' ? 'block' : 'hidden lg:block'}">
+				<NowSpotlight
+					{blocks}
+					{completedBlockIds}
+					{events}
+					{viewingDate}
+					onToggleComplete={handleToggleComplete}
+				/>
+
+				<DayEventsCard
+					{events}
+					{viewingDate}
+					onOpenAddModal={handleOpenAddEventModal}
+					onToggleComplete={handleToggleCompleteEvent}
+					onEditEvent={handleEditEvent}
+					onDeleteEvent={handleDeleteEvent}
+				/>
+
 				<ScheduleList
 					{blocks}
 					{completedBlockIds}
@@ -799,20 +730,70 @@
 				/>
 			</div>
 
-			<!-- Columna 2: Agenda & Notas Rápidas -->
-			<div class="lg:col-span-6 xl:col-span-4 space-y-5 {activeView === 'todo' || activeView === 'eventos' || activeView === 'notas' ? 'block' : 'hidden lg:block'}">
-				<div class="{activeView === 'todo' || activeView === 'eventos' ? 'block' : 'hidden lg:block'}">
-					<DayEventsCard
-						{events}
-						{viewingDate}
-						onOpenAddModal={handleOpenAddEventModal}
-						onToggleComplete={handleToggleCompleteEvent}
-						onEditEvent={handleEditEvent}
-						onDeleteEvent={handleDeleteEvent}
-					/>
-				</div>
+			<!-- ZONA DERECHA (Escritorio): Panel unificado con pestañas Notas / Diario -->
+			<div class="hidden lg:block lg:col-span-5 lg:sticky lg:top-20">
+				<div class="glass-panel p-5 sm:p-6">
+					<!-- Pestañas del panel lateral -->
+					<div class="flex items-center gap-1 p-1 mb-5 rounded-full bg-white/[0.03] border border-white/[0.06] text-xs">
+						<button
+							type="button"
+							onclick={() => ui.setRightTab('notas')}
+							class="flex-1 inline-flex items-center justify-center gap-2 py-2 px-4 rounded-full font-medium transition-all cursor-pointer
+								{ui.rightTab === 'notas'
+									? 'bg-[#10b981]/15 text-[#34d399] font-semibold'
+									: 'text-[#9ca3af] hover:text-[#f3f4f6]'}"
+						>
+							<StickyNote class="w-3.5 h-3.5" />
+							<span>Notas rápidas</span>
+							{#if activeNotesCount > 0}
+								<span class="px-1.5 py-0.2 rounded-full text-[10px] font-mono bg-white/[0.06] text-[#d1d5db]">
+									{activeNotesCount}
+								</span>
+							{/if}
+						</button>
 
-				<div class="{activeView === 'todo' || activeView === 'notas' ? 'block' : 'hidden lg:block'}">
+						<button
+							type="button"
+							onclick={() => ui.setRightTab('diario')}
+							class="flex-1 inline-flex items-center justify-center gap-2 py-2 px-4 rounded-full font-medium transition-all cursor-pointer
+								{ui.rightTab === 'diario'
+									? 'bg-[#10b981]/15 text-[#34d399] font-semibold'
+									: 'text-[#9ca3af] hover:text-[#f3f4f6]'}"
+						>
+							<BookOpen class="w-3.5 h-3.5" />
+							<span>Diario</span>
+							{#if diaryMood}
+								<span class="text-xs">{diaryMood}</span>
+							{:else if hasDiary}
+								<span class="w-1.5 h-1.5 rounded-full bg-[#10b981]"></span>
+							{/if}
+						</button>
+					</div>
+
+					{#if ui.rightTab === 'notas'}
+						<QuickNotes
+							embedded={true}
+							{notes}
+							onAddNote={handleAddNote}
+							onTogglePin={handleTogglePin}
+							onToggleArchive={handleToggleArchive}
+							onDeleteNote={handleDeleteNote}
+						/>
+					{:else}
+						<DiaryEditor
+							embedded={true}
+							{diaryContent}
+							mood={diaryMood}
+							{viewingDate}
+							onSaveDiary={handleSaveDiary}
+						/>
+					{/if}
+				</div>
+			</div>
+
+			<!-- VISTAS DEDICADAS EN MÓVIL (controladas desde el dock inferior) -->
+			{#if ui.mobileSection === 'notas'}
+				<div class="lg:hidden">
 					<QuickNotes
 						{notes}
 						onAddNote={handleAddNote}
@@ -821,17 +802,16 @@
 						onDeleteNote={handleDeleteNote}
 					/>
 				</div>
-			</div>
-
-			<!-- Columna 3: Diario -->
-			<div class="lg:col-span-12 xl:col-span-4 {activeView === 'todo' || activeView === 'diario' ? 'block' : 'hidden lg:block'}">
-				<DiaryEditor
-					{diaryContent}
-					mood={diaryMood}
-					{viewingDate}
-					onSaveDiary={handleSaveDiary}
-				/>
-			</div>
+			{:else if ui.mobileSection === 'diario'}
+				<div class="lg:hidden">
+					<DiaryEditor
+						{diaryContent}
+						mood={diaryMood}
+						{viewingDate}
+						onSaveDiary={handleSaveDiary}
+					/>
+				</div>
+			{/if}
 		</div>
 	{/if}
 </div>

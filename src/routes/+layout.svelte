@@ -4,6 +4,7 @@
 	import type { LayoutProps } from './$types';
 	import { supabase, isSupabaseConfigured } from '#lib/supabaseClient';
 	import { auth } from '#lib/auth.svelte';
+	import { ui, type MobileSection } from '#lib/ui.svelte';
 	import { navigating, page } from '$app/state';
 	import { resolve } from '$app/paths';
 	import { goto } from '$app/navigation';
@@ -12,6 +13,8 @@
 		Calendar,
 		LogOut,
 		Clock,
+		StickyNote,
+		BookOpen,
 		User as UserIcon,
 		Download
 	} from 'lucide-svelte';
@@ -78,6 +81,14 @@
 			goto(resolve('/login'));
 		}
 	}
+
+	function navigateMobileSection(section: MobileSection) {
+		ui.setMobileSection(section);
+		const onHome = page.url.pathname === resolve('/') || page.url.pathname === resolve('/') + '/';
+		if (!onHome) {
+			goto(resolve('/'));
+		}
+	}
 </script>
 
 <svelte:head>
@@ -109,7 +120,7 @@
 				{#if currentUser || auth.isDemo || !data.isConfigured}
 					{@const isDashboard = page.url.pathname === resolve('/') || page.url.pathname === resolve('/') + '/'}
 					{@const isHistorial = page.url.pathname.includes('/historial')}
-					<nav class="hidden sm:flex items-center gap-1 p-1 rounded-full bg-white/[0.03] border border-white/[0.06] text-xs">
+					<nav class="hidden lg:flex items-center gap-1 p-1 rounded-full bg-white/[0.03] border border-white/[0.06] text-xs">
 						<a
 							href={resolve('/')}
 							class="px-3.5 py-1.5 rounded-full transition-all flex items-center gap-1.5 font-medium
@@ -183,7 +194,7 @@
 	</header>
 
 	<!-- Contenido -->
-	<main class="flex-1 max-w-[1520px] w-full mx-auto px-3 sm:px-6 lg:px-10 py-5 sm:py-7 pb-24 sm:pb-10">
+	<main class="flex-1 max-w-[1520px] w-full mx-auto px-3 sm:px-6 lg:px-10 py-5 sm:py-7 pb-24 lg:pb-10">
 		{#if auth.loading}
 			<div class="min-h-[50vh] flex flex-col items-center justify-center text-[#64748b] gap-3">
 				<div class="w-7 h-7 rounded-full border-2 border-[#10b981]/20 border-t-[#10b981] animate-spin"></div>
@@ -194,24 +205,55 @@
 		{/if}
 	</main>
 
-	<!-- Dock flotante inferior para móvil -->
+	<!-- Dock flotante inferior único para móvil y tablet -->
 	{#if currentUser || auth.isDemo || !data.isConfigured}
 		{@const isDashboard = page.url.pathname === resolve('/') || page.url.pathname === resolve('/') + '/'}
 		{@const isHistorial = page.url.pathname.includes('/historial')}
-		<nav aria-label="Navegación móvil inferior" class="sm:hidden fixed bottom-3 left-1/2 -translate-x-1/2 z-40 flex items-center gap-1 p-1.5 rounded-full bg-[#0a120e]/90 backdrop-blur-xl border border-white/[0.1] shadow-[0_8px_30px_rgba(0,0,0,0.75)]">
-			<a
-				href={resolve('/')}
-				class="flex items-center gap-2 py-2 px-5 rounded-full text-xs font-medium transition-all {isDashboard ? 'bg-[#10b981] text-[#030605] font-semibold shadow-[0_0_15px_rgba(16,185,129,0.3)]' : 'text-[#9ca3af] hover:text-[#f3f4f6]'}"
+		<nav aria-label="Navegación móvil inferior" class="lg:hidden fixed bottom-3 left-1/2 -translate-x-1/2 z-40 flex items-center gap-1 p-1.5 rounded-full bg-[#0a120e]/92 backdrop-blur-xl border border-white/[0.1] shadow-[0_10px_35px_rgba(0,0,0,0.8)] max-w-[calc(100vw-24px)]">
+			<button
+				type="button"
+				onclick={() => navigateMobileSection('hoy')}
+				class="flex items-center gap-1.5 py-2 px-3.5 sm:px-4 rounded-full text-xs font-medium transition-all cursor-pointer
+					{isDashboard && ui.mobileSection === 'hoy'
+						? 'bg-[#10b981] text-[#030605] font-semibold shadow-[0_0_15px_rgba(16,185,129,0.3)]'
+						: 'text-[#9ca3af] hover:text-[#f3f4f6]'}"
 			>
-				<Clock class="w-4 h-4" />
+				<Clock class="w-4 h-4 flex-shrink-0" />
 				<span>Hoy</span>
-			</a>
+			</button>
+
+			<button
+				type="button"
+				onclick={() => navigateMobileSection('notas')}
+				class="flex items-center gap-1.5 py-2 px-3.5 sm:px-4 rounded-full text-xs font-medium transition-all cursor-pointer
+					{isDashboard && ui.mobileSection === 'notas'
+						? 'bg-[#10b981] text-[#030605] font-semibold shadow-[0_0_15px_rgba(16,185,129,0.3)]'
+						: 'text-[#9ca3af] hover:text-[#f3f4f6]'}"
+			>
+				<StickyNote class="w-4 h-4 flex-shrink-0" />
+				<span>Notas</span>
+			</button>
+
+			<button
+				type="button"
+				onclick={() => navigateMobileSection('diario')}
+				class="flex items-center gap-1.5 py-2 px-3.5 sm:px-4 rounded-full text-xs font-medium transition-all cursor-pointer
+					{isDashboard && ui.mobileSection === 'diario'
+						? 'bg-[#10b981] text-[#030605] font-semibold shadow-[0_0_15px_rgba(16,185,129,0.3)]'
+						: 'text-[#9ca3af] hover:text-[#f3f4f6]'}"
+			>
+				<BookOpen class="w-4 h-4 flex-shrink-0" />
+				<span>Diario</span>
+			</button>
 
 			<a
 				href={resolve('/historial')}
-				class="flex items-center gap-2 py-2 px-5 rounded-full text-xs font-medium transition-all {isHistorial ? 'bg-[#10b981] text-[#030605] font-semibold shadow-[0_0_15px_rgba(16,185,129,0.3)]' : 'text-[#9ca3af] hover:text-[#f3f4f6]'}"
+				class="flex items-center gap-1.5 py-2 px-3.5 sm:px-4 rounded-full text-xs font-medium transition-all
+					{isHistorial
+						? 'bg-[#10b981] text-[#030605] font-semibold shadow-[0_0_15px_rgba(16,185,129,0.3)]'
+						: 'text-[#9ca3af] hover:text-[#f3f4f6]'}"
 			>
-				<Calendar class="w-4 h-4" />
+				<Calendar class="w-4 h-4 flex-shrink-0" />
 				<span>Calendario</span>
 			</a>
 		</nav>

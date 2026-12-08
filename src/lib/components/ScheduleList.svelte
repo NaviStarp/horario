@@ -16,7 +16,9 @@
 		ArrowUp,
 		ArrowDown,
 		X,
-		Sparkles
+		Sparkles,
+		Eye,
+		EyeOff
 	} from 'lucide-svelte';
 
 	let {
@@ -38,6 +40,7 @@
 	} = $props();
 
 	let isEditing = $state(false);
+	let hideCompleted = $state(false);
 	let filterGroup = $state<'auto' | 'weekdays' | 'weekend' | 'all'>('auto');
 	let clockTicker = $state(Date.now());
 	let tickerInterval: any;
@@ -96,6 +99,11 @@
 	);
 	let percentCompleted = $derived(
 		totalInView > 0 ? Math.round((completedInView / totalInView) * 100) : 0
+	);
+	let visibleBlocks = $derived(
+		hideCompleted && !isEditing
+			? filteredBlocks.filter((b) => !completedBlockIds.includes(b.id))
+			: filteredBlocks
 	);
 
 	function startEditBlock(b: ScheduleBlock) {
@@ -173,17 +181,39 @@
 			{/if}
 		</div>
 
-		<button
-			type="button"
-			onclick={() => isEditing = !isEditing}
-			class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-full transition-all cursor-pointer
-				{isEditing
-					? 'bg-[#10b981] text-[#030605] font-semibold'
-					: 'bg-white/[0.04] text-[#9ca3af] hover:text-[#f3f4f6] hover:bg-white/[0.08]'}"
-		>
-			<Edit3 class="w-3.5 h-3.5" />
-			<span>{isEditing ? 'Listo' : 'Editar'}</span>
-		</button>
+		<div class="flex items-center gap-1.5">
+			{#if completedInView > 0 && !isEditing}
+				<button
+					type="button"
+					onclick={() => (hideCompleted = !hideCompleted)}
+					class="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded-full transition-all cursor-pointer
+						{hideCompleted
+							? 'bg-[#10b981]/15 text-[#34d399]'
+							: 'text-[#64748b] hover:text-[#f3f4f6] hover:bg-white/[0.05]'}"
+					title={hideCompleted ? 'Mostrar bloques completados' : 'Ocultar bloques completados'}
+				>
+					{#if hideCompleted}
+						<Eye class="w-3.5 h-3.5" />
+						<span class="hidden sm:inline">Mostrar ({completedInView})</span>
+					{:else}
+						<EyeOff class="w-3.5 h-3.5" />
+						<span class="hidden sm:inline">Ocultar hechos</span>
+					{/if}
+				</button>
+			{/if}
+
+			<button
+				type="button"
+				onclick={() => isEditing = !isEditing}
+				class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-full transition-all cursor-pointer
+					{isEditing
+						? 'bg-[#10b981] text-[#030605] font-semibold'
+						: 'bg-white/[0.04] text-[#9ca3af] hover:text-[#f3f4f6] hover:bg-white/[0.08]'}"
+			>
+				<Edit3 class="w-3.5 h-3.5" />
+				<span>{isEditing ? 'Listo' : 'Editar'}</span>
+			</button>
+		</div>
 	</div>
 
 	<!-- Barra de progreso ultra fina -->
@@ -360,15 +390,28 @@
 				Cargar rutina inicial
 			</button>
 		</div>
+	{:else if visibleBlocks.length === 0}
+		<div class="text-center py-8 px-4 rounded-xl bg-white/[0.02]">
+			<p class="text-xs text-[#9ca3af] mb-2">
+				Todos los bloques de hoy están completados.
+			</p>
+			<button
+				type="button"
+				onclick={() => (hideCompleted = false)}
+				class="text-xs font-medium text-[#34d399] hover:underline cursor-pointer"
+			>
+				Mostrar completados ({completedInView})
+			</button>
+		</div>
 	{:else}
 		<div class="relative">
-			{#each filteredBlocks as block, index (block.id)}
+			{#each visibleBlocks as block, index (block.id)}
 				{@const isCompleted = completedBlockIds.includes(block.id)}
 				{@const isCurrent = isCurrentTimeBlock(block.start_time, block.end_time, viewingDate)}
 				{@const isPast = isPastBlock(block.end_time, viewingDate)}
 				{@const categoryMeta = CATEGORIES[block.category] || CATEGORIES['rutina']}
 				{@const isInlineEditing = editingBlockId === block.id}
-				{@const isLast = index === filteredBlocks.length - 1}
+				{@const isLast = index === visibleBlocks.length - 1}
 
 				{#if isInlineEditing}
 					<!-- Formulario de Modificación Inline -->

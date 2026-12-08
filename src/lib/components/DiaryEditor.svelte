@@ -18,11 +18,13 @@
 		diaryContent = '',
 		mood = null,
 		viewingDate,
+		embedded = false,
 		onSaveDiary
 	}: {
 		diaryContent: string;
 		mood: string | null;
 		viewingDate: string;
+		embedded?: boolean;
 		onSaveDiary: (content: string, mood: string | null) => Promise<void>;
 	} = $props();
 
@@ -136,13 +138,15 @@
 	);
 </script>
 
-<div class="glass-panel p-5 sm:p-6 transition-all flex flex-col">
+<div class="{embedded ? '' : 'glass-panel p-5 sm:p-6'} transition-all flex flex-col">
 	<!-- Encabezado limpio -->
 	<div class="flex flex-wrap items-center justify-between gap-2 mb-4">
 		<div class="flex items-center gap-2.5">
-			<h2 class="font-semibold text-base text-[#f3f4f6] tracking-tight">
-				Diario
-			</h2>
+			{#if !embedded}
+				<h2 class="font-semibold text-base text-[#f3f4f6] tracking-tight">
+					Diario
+				</h2>
+			{/if}
 
 			{#if saveStatus === 'pending'}
 				<span class="inline-flex items-center gap-1.5 text-[11px] text-[#f59e0b]">

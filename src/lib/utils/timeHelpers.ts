@@ -102,3 +102,35 @@ export function isPastBlock(endTime: string, viewingDate: string): boolean {
 	const currentMinutes = now.getHours() * 60 + now.getMinutes();
 	return timeToMinutes(endTime) <= currentMinutes;
 }
+
+/**
+ * Devuelve minutos restantes y porcentaje de avance del bloque en curso.
+ */
+export function getBlockTiming(startTime: string, endTime: string): {
+	remainingMinutes: number;
+	progressPercent: number;
+} {
+	const now = new Date();
+	let currentMinutes = now.getHours() * 60 + now.getMinutes();
+	const start = timeToMinutes(startTime);
+	let end = timeToMinutes(endTime);
+
+	if (end < start) {
+		end += 24 * 60;
+		if (currentMinutes < start) currentMinutes += 24 * 60;
+	}
+
+	const total = Math.max(1, end - start);
+	const elapsed = Math.max(0, Math.min(total, currentMinutes - start));
+	const remainingMinutes = Math.max(0, end - currentMinutes);
+	const progressPercent = Math.round((elapsed / total) * 100);
+
+	return { remainingMinutes, progressPercent };
+}
+
+export function formatMinutesLabel(minutes: number): string {
+	if (minutes < 60) return `${minutes} min`;
+	const h = Math.floor(minutes / 60);
+	const m = minutes % 60;
+	return m > 0 ? `${h} h ${m} min` : `${h} h`;
+}

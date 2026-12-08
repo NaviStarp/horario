@@ -12,12 +12,14 @@
 
 	let {
 		notes = [],
+		embedded = false,
 		onAddNote,
 		onTogglePin,
 		onToggleArchive,
 		onDeleteNote
 	}: {
 		notes: QuickNote[];
+		embedded?: boolean;
 		onAddNote: (content: string) => Promise<void>;
 		onTogglePin: (noteId: string, currentPinned: boolean) => Promise<void>;
 		onToggleArchive: (noteId: string, currentArchived: boolean) => Promise<void>;
@@ -72,20 +74,21 @@
 	}
 </script>
 
-<div class="glass-panel p-5 sm:p-6 transition-all">
-	<!-- Encabezado -->
-	<div class="flex items-center justify-between mb-4">
-		<div class="flex items-center gap-2.5">
-			<h2 class="font-semibold text-base text-[#f3f4f6] tracking-tight">
-				Notas rápidas
-			</h2>
-			{#if activeNotes.length > 0}
-				<span class="text-xs font-mono px-2 py-0.5 rounded-full bg-white/[0.04] text-[#9ca3af]">
-					{activeNotes.length}
-				</span>
-			{/if}
+<div class="{embedded ? '' : 'glass-panel p-5 sm:p-6'} transition-all">
+	{#if !embedded}
+		<div class="flex items-center justify-between mb-4">
+			<div class="flex items-center gap-2.5">
+				<h2 class="font-semibold text-base text-[#f3f4f6] tracking-tight">
+					Notas rápidas
+				</h2>
+				{#if activeNotes.length > 0}
+					<span class="text-xs font-mono px-2 py-0.5 rounded-full bg-white/[0.04] text-[#9ca3af]">
+						{activeNotes.length}
+					</span>
+				{/if}
+			</div>
 		</div>
-	</div>
+	{/if}
 
 	<!-- Input de Captura Rápida -->
 	<form onsubmit={(e) => { e.preventDefault(); handleSubmit(); }} class="mb-4">
