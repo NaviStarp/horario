@@ -6,6 +6,7 @@
 	import { getTodayString, formatDisplayDate } from '#lib/utils/timeHelpers';
 	import { resolve } from '$app/paths';
 	import { auth } from '#lib/auth.svelte';
+	import { toast } from '#lib/toast.svelte';
 	import CalendarEventModal from '#lib/components/CalendarEventModal.svelte';
 	import {
 		ChevronLeft,
@@ -286,6 +287,10 @@
 					);
 					return;
 				}
+				if (error.code !== '42P01' && error.code !== 'PGRST205') {
+					toast.error('No se pudo actualizar el evento');
+					return;
+				}
 			} else {
 				const { data: newEv, error } = await supabase
 					.from('calendar_events')
@@ -303,6 +308,10 @@
 
 				if (!error && newEv) {
 					monthEvents = [...monthEvents, newEv as CalendarEvent];
+					return;
+				}
+				if (error && error.code !== '42P01' && error.code !== 'PGRST205') {
+					toast.error('No se pudo guardar el evento');
 					return;
 				}
 			}
@@ -343,6 +352,13 @@
 				.update({ is_completed: newStatus })
 				.eq('id', eventId);
 			if (!error) return;
+			if (error.code !== '42P01' && error.code !== 'PGRST205') {
+				monthEvents = monthEvents.map((e) =>
+					e.id === eventId ? { ...e, is_completed: currentCompleted } : e
+				);
+				toast.error('No se pudo actualizar el evento');
+				return;
+			}
 		}
 
 		const local = JSON.parse(localStorage.getItem('demo_horario_calendar_events') || '[]');
@@ -353,16 +369,37 @@
 	}
 
 	async function handleDeleteEvent(eventId: string) {
+		const index = monthEvents.findIndex((e) => e.id === eventId);
+		if (index === -1) return;
+		const removed = monthEvents[index];
 		monthEvents = monthEvents.filter((e) => e.id !== eventId);
 
-		if (isConfigured && user) {
-			const { error } = await supabase.from('calendar_events').delete().eq('id', eventId);
-			if (!error) return;
-		}
+		toast.showUndo({
+			message: `Evento "${removed.title}" eliminado`,
+			onUndo: () => {
+				if (monthEvents.some((e) => e.id === removed.id)) return;
+				const next = [...monthEvents];
+				next.splice(Math.min(index, next.length), 0, removed);
+				monthEvents = next;
+			},
+			onCommit: async () => {
+				if (isConfigured && user) {
+					const { error } = await supabase.from('calendar_events').delete().eq('id', eventId);
+					if (!error) return;
+					if (error.code !== '42P01' && error.code !== 'PGRST205') {
+						const next = [...monthEvents];
+						next.splice(Math.min(index, next.length), 0, removed);
+						monthEvents = next;
+						toast.error('No se pudo eliminar el evento');
+						return;
+					}
+				}
 
-		const local = JSON.parse(localStorage.getItem('demo_horario_calendar_events') || '[]');
-		const updated = local.filter((e: CalendarEvent) => e.id !== eventId);
-		localStorage.setItem('demo_horario_calendar_events', JSON.stringify(updated));
+				const local = JSON.parse(localStorage.getItem('demo_horario_calendar_events') || '[]');
+				const updated = local.filter((e: CalendarEvent) => e.id !== eventId);
+				localStorage.setItem('demo_horario_calendar_events', JSON.stringify(updated));
+			}
+		});
 	}
 </script>
 
@@ -684,7 +721,7 @@
 											</div>
 										</div>
 
-										<div class="flex items-center gap-0.5 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity flex-shrink-0">
+										<div class="touch-actions flex items-center gap-0.5 flex-shrink-0">
 											<button
 												type="button"
 												onclick={() => openEditModal(ev)}
@@ -826,7 +863,7 @@
 										</div>
 									</div>
 
-									<div class="flex items-center gap-0.5 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity flex-shrink-0">
+									<div class="touch-actions flex items-center gap-0.5 flex-shrink-0">
 										<button
 											type="button"
 											onclick={() => openEditModal(ev)}

@@ -11,7 +11,8 @@
 		getBlockTiming,
 		formatMinutesLabel
 	} from '#lib/utils/timeHelpers';
-	import { Check, Clock, GraduationCap, Sparkles } from 'lucide-svelte';
+	import { ui } from '#lib/ui.svelte';
+	import { ArrowDown, Check, Clock, GraduationCap, Sparkles } from 'lucide-svelte';
 
 	let {
 		blocks = [],
@@ -144,9 +145,17 @@
 					{/if}
 				</div>
 
-				<h2 class="text-lg sm:text-xl font-semibold text-[#f3f4f6] tracking-tight truncate {isCompleted ? 'line-through text-[#64748b]' : ''}">
-					{b.title}
-				</h2>
+				<button
+					type="button"
+					onclick={() => ui.jumpToBlock(b.id)}
+					class="group/jump flex items-center gap-2 text-left max-w-full cursor-pointer"
+					title="Ir a este bloque en el horario"
+				>
+					<h2 class="text-lg sm:text-xl font-semibold text-[#f3f4f6] group-hover/jump:text-[#34d399] transition-colors tracking-tight truncate {isCompleted ? 'line-through text-[#64748b]' : ''}">
+						{b.title}
+					</h2>
+					<ArrowDown class="w-3.5 h-3.5 text-[#64748b] group-hover/jump:text-[#34d399] transition-colors flex-shrink-0" />
+				</button>
 
 				<div class="flex items-center gap-2 text-xs text-[#9ca3af]">
 					<span class="w-1.5 h-1.5 rounded-full {cat.dotClass}"></span>
@@ -200,9 +209,17 @@
 					</span>
 				</div>
 
-				<h2 class="text-lg sm:text-xl font-semibold text-[#f3f4f6] tracking-tight truncate">
-					{b.title}
-				</h2>
+				<button
+					type="button"
+					onclick={() => ui.jumpToBlock(b.id)}
+					class="group/jump flex items-center gap-2 text-left max-w-full cursor-pointer"
+					title="Ir a este bloque en el horario"
+				>
+					<h2 class="text-lg sm:text-xl font-semibold text-[#f3f4f6] group-hover/jump:text-[#34d399] transition-colors tracking-tight truncate">
+						{b.title}
+					</h2>
+					<ArrowDown class="w-3.5 h-3.5 text-[#64748b] group-hover/jump:text-[#34d399] transition-colors flex-shrink-0" />
+				</button>
 
 				<div class="flex items-center gap-2 text-xs text-[#9ca3af]">
 					<span class="w-1.5 h-1.5 rounded-full {cat.dotClass}"></span>
@@ -245,7 +262,15 @@
 		<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
 			<div class="space-y-1 min-w-0">
 				<span class="text-xs text-[#f59e0b] font-medium">Pendiente de hoy</span>
-				<h2 class="text-lg font-semibold text-[#f3f4f6] truncate">{b.title}</h2>
+				<button
+					type="button"
+					onclick={() => ui.jumpToBlock(b.id)}
+					class="group/jump flex items-center gap-2 text-left max-w-full cursor-pointer"
+					title="Ir a este bloque en el horario"
+				>
+					<h2 class="text-lg font-semibold text-[#f3f4f6] group-hover/jump:text-[#34d399] transition-colors truncate">{b.title}</h2>
+					<ArrowDown class="w-3.5 h-3.5 text-[#64748b] group-hover/jump:text-[#34d399] transition-colors flex-shrink-0" />
+				</button>
 				<p class="text-xs text-[#64748b] font-mono">
 					{formatTimeDisplay(b.start_time)} – {formatTimeDisplay(b.end_time)}
 				</p>

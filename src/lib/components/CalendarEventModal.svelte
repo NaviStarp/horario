@@ -14,12 +14,16 @@
 	let {
 		show = false,
 		initialDate = '',
+		initialTitle = '',
+		initialCategory = 'examen' as CalendarEventType,
 		editingEvent = null,
 		onSave,
 		onClose
 	}: {
 		show: boolean;
 		initialDate: string;
+		initialTitle?: string;
+		initialCategory?: CalendarEventType;
 		editingEvent?: CalendarEvent | null;
 		onSave: (eventData: Partial<CalendarEvent>) => Promise<void>;
 		onClose: () => void;
@@ -43,8 +47,8 @@
 				eventTime = editingEvent.event_time ? editingEvent.event_time.slice(0, 5) : '';
 				description = editingEvent.description || '';
 			} else {
-				title = '';
-				category = 'examen'; // Buen valor por defecto para estudiantes/rutina
+				title = initialTitle || '';
+				category = initialCategory || 'examen';
 				eventDate = initialDate || new Date().toISOString().slice(0, 10);
 				eventTime = '';
 				description = '';

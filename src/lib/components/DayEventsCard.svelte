@@ -144,7 +144,7 @@
 					</div>
 
 					<!-- Acciones -->
-					<div class="flex items-center gap-0.5 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity flex-shrink-0">
+					<div class="touch-actions flex items-center gap-0.5 flex-shrink-0">
 						<button
 							type="button"
 							onclick={() => onEditEvent(event)}

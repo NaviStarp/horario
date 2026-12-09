@@ -2,6 +2,7 @@
 	import { onDestroy, onMount } from 'svelte';
 	import type { ScheduleBlock } from '#lib/types/database';
 	import { CATEGORIES } from '#lib/types/database';
+	import { ui } from '#lib/ui.svelte';
 	import {
 		formatTimeDisplay,
 		isCurrentTimeBlock,
@@ -40,8 +41,8 @@
 	} = $props();
 
 	let isEditing = $state(false);
-	let hideCompleted = $state(false);
-	let filterGroup = $state<'auto' | 'weekdays' | 'weekend' | 'all'>('auto');
+	let hideCompleted = $derived(ui.hideCompleted);
+	let filterGroup = $derived(ui.scheduleFilter);
 	let clockTicker = $state(Date.now());
 	let tickerInterval: any;
 
@@ -185,7 +186,7 @@
 			{#if completedInView > 0 && !isEditing}
 				<button
 					type="button"
-					onclick={() => (hideCompleted = !hideCompleted)}
+					onclick={() => ui.setHideCompleted(!hideCompleted)}
 					class="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded-full transition-all cursor-pointer
 						{hideCompleted
 							? 'bg-[#10b981]/15 text-[#34d399]'
@@ -228,28 +229,28 @@
 	<div class="flex items-center gap-1 mb-5 overflow-x-auto text-xs pb-1">
 		<button
 			type="button"
-			onclick={() => filterGroup = 'auto'}
+			onclick={() => ui.setScheduleFilter('auto')}
 			class="px-2.5 py-1 rounded-full whitespace-nowrap transition-all cursor-pointer {filterGroup === 'auto' ? 'bg-[#10b981]/15 text-[#34d399] font-medium' : 'text-[#64748b] hover:text-[#9ca3af]'}"
 		>
 			Auto ({autoGroup === 'weekend' ? 'Finde' : 'Semana'})
 		</button>
 		<button
 			type="button"
-			onclick={() => filterGroup = 'weekdays'}
+			onclick={() => ui.setScheduleFilter('weekdays')}
 			class="px-2.5 py-1 rounded-full whitespace-nowrap transition-all cursor-pointer {filterGroup === 'weekdays' ? 'bg-[#10b981]/15 text-[#34d399] font-medium' : 'text-[#64748b] hover:text-[#9ca3af]'}"
 		>
 			L-V
 		</button>
 		<button
 			type="button"
-			onclick={() => filterGroup = 'weekend'}
+			onclick={() => ui.setScheduleFilter('weekend')}
 			class="px-2.5 py-1 rounded-full whitespace-nowrap transition-all cursor-pointer {filterGroup === 'weekend' ? 'bg-[#10b981]/15 text-[#34d399] font-medium' : 'text-[#64748b] hover:text-[#9ca3af]'}"
 		>
 			Finde
 		</button>
 		<button
 			type="button"
-			onclick={() => filterGroup = 'all'}
+			onclick={() => ui.setScheduleFilter('all')}
 			class="px-2.5 py-1 rounded-full whitespace-nowrap transition-all cursor-pointer {filterGroup === 'all' ? 'bg-[#10b981]/15 text-[#34d399] font-medium' : 'text-[#64748b] hover:text-[#9ca3af]'}"
 		>
 			Todos
@@ -397,7 +398,7 @@
 			</p>
 			<button
 				type="button"
-				onclick={() => (hideCompleted = false)}
+				onclick={() => ui.setHideCompleted(false)}
 				class="text-xs font-medium text-[#34d399] hover:underline cursor-pointer"
 			>
 				Mostrar completados ({completedInView})
@@ -488,7 +489,7 @@
 					</div>
 				{:else}
 					<!-- Fila de Línea Temporal -->
-					<div class="group relative flex items-stretch gap-3">
+					<div id="schedule-block-{block.id}" class="group relative flex items-stretch gap-3">
 						<!-- Columna Hora -->
 						<div class="w-11 sm:w-12 flex-shrink-0 pt-2.5 text-right font-mono leading-tight">
 							<div class="text-xs font-medium {isCurrent ? 'text-[#34d399]' : isCompleted || isPast ? 'text-[#64748b]' : 'text-[#9ca3af]'}">
@@ -527,6 +528,7 @@
 						<!-- Contenido del Bloque -->
 						<div
 							class="flex-1 min-w-0 mb-1.5 px-3 py-2 rounded-xl transition-all flex items-center justify-between gap-2
+								{ui.highlightedBlockId === block.id ? 'block-flash' : ''}
 								{isCurrent
 									? 'bg-[#10b981]/[0.08] border border-[#10b981]/25'
 									: isCompleted
@@ -593,11 +595,7 @@
 									</button>
 									<button
 										type="button"
-										onclick={() => {
-											if (confirm(`¿Eliminar bloque "${block.title}"?`)) {
-												onDeleteBlock(block.id);
-											}
-										}}
+										onclick={() => onDeleteBlock(block.id)}
 										class="p-1.5 rounded-lg text-[#ef4444] hover:bg-[#ef4444]/10 cursor-pointer"
 										title="Eliminar"
 									>

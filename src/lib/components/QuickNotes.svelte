@@ -7,13 +7,18 @@
 		Plus,
 		RotateCcw,
 		ChevronDown,
-		ChevronUp
+		ChevronUp,
+		Edit3,
+		CalendarPlus,
+		X
 	} from 'lucide-svelte';
 
 	let {
 		notes = [],
 		embedded = false,
 		onAddNote,
+		onEditNote,
+		onConvertToEvent,
 		onTogglePin,
 		onToggleArchive,
 		onDeleteNote
@@ -21,6 +26,8 @@
 		notes: QuickNote[];
 		embedded?: boolean;
 		onAddNote: (content: string) => Promise<void>;
+		onEditNote?: (noteId: string, newContent: string) => Promise<void>;
+		onConvertToEvent?: (note: QuickNote) => void;
 		onTogglePin: (noteId: string, currentPinned: boolean) => Promise<void>;
 		onToggleArchive: (noteId: string, currentArchived: boolean) => Promise<void>;
 		onDeleteNote: (noteId: string) => Promise<void>;
@@ -29,6 +36,47 @@
 	let newNoteContent = $state('');
 	let isAdding = $state(false);
 	let showArchived = $state(false);
+	let editingNoteId = $state<string | null>(null);
+	let editingText = $state('');
+	let isSavingEdit = $state(false);
+	let editTextareaEl = $state<HTMLTextAreaElement | null>(null);
+
+	function startEditingNote(note: QuickNote) {
+		editingNoteId = note.id;
+		editingText = note.content;
+		setTimeout(() => {
+			if (editTextareaEl) {
+				editTextareaEl.focus();
+				const len = editTextareaEl.value.length;
+				editTextareaEl.setSelectionRange(len, len);
+			}
+		}, 0);
+	}
+
+	function cancelEditingNote() {
+		editingNoteId = null;
+		editingText = '';
+	}
+
+	async function saveEditingNote(note: QuickNote) {
+		const trimmed = editingText.trim();
+		if (!trimmed || isSavingEdit) return;
+		if (trimmed === note.content.trim()) {
+			cancelEditingNote();
+			return;
+		}
+		if (!onEditNote) {
+			cancelEditingNote();
+			return;
+		}
+		isSavingEdit = true;
+		try {
+			await onEditNote(note.id, trimmed);
+			cancelEditingNote();
+		} finally {
+			isSavingEdit = false;
+		}
+	}
 
 	let activeNotes = $derived(
 		notes
@@ -126,49 +174,115 @@
 					class="group flex items-start justify-between gap-2.5 py-2.5 px-2 -mx-2 rounded-xl transition-colors
 						{note.is_pinned ? 'bg-[#10b981]/[0.06]' : 'hover:bg-white/[0.02]'}"
 				>
-					<div class="flex-1 min-w-0">
-						<div class="flex items-start gap-2">
-							{#if note.is_pinned}
-								<Pin class="w-3 h-3 text-[#34d399] fill-current mt-1 flex-shrink-0" />
-							{/if}
-							<p class="text-[13px] text-[#e5e7eb] break-words whitespace-pre-wrap leading-relaxed">
-								{note.content}
-							</p>
+					{#if editingNoteId === note.id}
+						<div class="flex-1 min-w-0 space-y-2">
+							<textarea
+								bind:this={editTextareaEl}
+								bind:value={editingText}
+								rows="2"
+								onkeydown={(e) => {
+									if (e.key === 'Enter' && !e.shiftKey) {
+										e.preventDefault();
+										saveEditingNote(note);
+									} else if (e.key === 'Escape') {
+										e.preventDefault();
+										cancelEditingNote();
+									}
+								}}
+								class="w-full p-2.5 text-[13px] bg-white/[0.04] border border-[#10b981]/50 rounded-xl text-[#f3f4f6] focus:outline-none leading-relaxed resize-y"
+							></textarea>
+							<div class="flex items-center justify-end gap-1.5 text-xs">
+								<button
+									type="button"
+									onclick={cancelEditingNote}
+									disabled={isSavingEdit}
+									class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[#9ca3af] hover:text-[#f3f4f6] hover:bg-white/[0.05] cursor-pointer"
+								>
+									<X class="w-3 h-3" />
+									<span>Cancelar</span>
+								</button>
+								<button
+									type="button"
+									onclick={() => saveEditingNote(note)}
+									disabled={!editingText.trim() || isSavingEdit}
+									class="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-[#10b981] text-[#030605] font-semibold hover:bg-[#34d399] disabled:opacity-40 cursor-pointer"
+								>
+									<Check class="w-3 h-3 stroke-[2.5]" />
+									<span>Guardar</span>
+								</button>
+							</div>
 						</div>
-						<span class="text-[10px] text-[#64748b] mt-1 block">
-							{formatNoteTime(note.created_at)}
-						</span>
-					</div>
+					{:else}
+						<div class="flex-1 min-w-0">
+							<div class="flex items-start gap-2">
+								{#if note.is_pinned}
+									<Pin class="w-3 h-3 text-[#34d399] fill-current mt-1 flex-shrink-0" />
+								{/if}
+								<p
+									ondblclick={() => onEditNote && startEditingNote(note)}
+									title={onEditNote ? 'Doble clic para editar' : undefined}
+									class="text-[13px] text-[#e5e7eb] break-words whitespace-pre-wrap leading-relaxed"
+								>
+									{note.content}
+								</p>
+							</div>
+							<span class="text-[10px] text-[#64748b] mt-1 block">
+								{formatNoteTime(note.created_at)}
+							</span>
+						</div>
 
-					<div class="flex items-center gap-0.5 flex-shrink-0 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity {note.is_pinned ? '!opacity-100' : ''}">
-						<button
-							type="button"
-							onclick={() => onTogglePin(note.id, note.is_pinned)}
-							class="p-1.5 rounded-lg text-[#64748b] hover:text-[#34d399] hover:bg-white/[0.05] cursor-pointer transition-colors
-								{note.is_pinned ? 'text-[#34d399]' : ''}"
-							title={note.is_pinned ? 'Desfijar' : 'Fijar arriba'}
-						>
-							<Pin class="w-3.5 h-3.5 {note.is_pinned ? 'fill-current' : ''}" />
-						</button>
+						<div class="touch-actions flex items-center gap-0.5 flex-shrink-0 {note.is_pinned ? '!opacity-100' : ''}">
+							{#if onEditNote}
+								<button
+									type="button"
+									onclick={() => startEditingNote(note)}
+									class="p-1.5 rounded-lg text-[#64748b] hover:text-[#f3f4f6] hover:bg-white/[0.05] cursor-pointer transition-colors"
+									title="Editar nota"
+								>
+									<Edit3 class="w-3.5 h-3.5" />
+								</button>
+							{/if}
 
-						<button
-							type="button"
-							onclick={() => onToggleArchive(note.id, false)}
-							class="p-1.5 rounded-lg text-[#64748b] hover:text-[#34d399] hover:bg-[#10b981]/10 cursor-pointer transition-colors"
-							title="Archivar"
-						>
-							<Check class="w-3.5 h-3.5 stroke-[2.5]" />
-						</button>
+							{#if onConvertToEvent}
+								<button
+									type="button"
+									onclick={() => onConvertToEvent(note)}
+									class="p-1.5 rounded-lg text-[#64748b] hover:text-[#38bdf8] hover:bg-[#38bdf8]/10 cursor-pointer transition-colors"
+									title="Convertir en evento o tarea"
+								>
+									<CalendarPlus class="w-3.5 h-3.5" />
+								</button>
+							{/if}
 
-						<button
-							type="button"
-							onclick={() => onDeleteNote(note.id)}
-							class="p-1.5 rounded-lg text-[#64748b] hover:text-[#ef4444] hover:bg-[#ef4444]/10 cursor-pointer transition-colors"
-							title="Eliminar"
-						>
-							<Trash2 class="w-3.5 h-3.5" />
-						</button>
-					</div>
+							<button
+								type="button"
+								onclick={() => onTogglePin(note.id, note.is_pinned)}
+								class="p-1.5 rounded-lg text-[#64748b] hover:text-[#34d399] hover:bg-white/[0.05] cursor-pointer transition-colors
+									{note.is_pinned ? 'text-[#34d399]' : ''}"
+								title={note.is_pinned ? 'Desfijar' : 'Fijar arriba'}
+							>
+								<Pin class="w-3.5 h-3.5 {note.is_pinned ? 'fill-current' : ''}" />
+							</button>
+
+							<button
+								type="button"
+								onclick={() => onToggleArchive(note.id, false)}
+								class="p-1.5 rounded-lg text-[#64748b] hover:text-[#34d399] hover:bg-[#10b981]/10 cursor-pointer transition-colors"
+								title="Archivar"
+							>
+								<Check class="w-3.5 h-3.5 stroke-[2.5]" />
+							</button>
+
+							<button
+								type="button"
+								onclick={() => onDeleteNote(note.id)}
+								class="p-1.5 rounded-lg text-[#64748b] hover:text-[#ef4444] hover:bg-[#ef4444]/10 cursor-pointer transition-colors"
+								title="Eliminar"
+							>
+								<Trash2 class="w-3.5 h-3.5" />
+							</button>
+						</div>
+					{/if}
 				</div>
 			{/each}
 		</div>

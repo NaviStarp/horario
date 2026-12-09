@@ -1,6 +1,12 @@
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import type { PageProps } from './$types';
-	import type { ScheduleBlock, QuickNote, CalendarEvent } from '#lib/types/database';
+	import type {
+		ScheduleBlock,
+		QuickNote,
+		CalendarEvent,
+		CalendarEventType
+	} from '#lib/types/database';
 	import { DEFAULT_SCHEDULE_BLOCKS } from '#lib/utils/defaultBlocks';
 	import { supabase } from '#lib/supabaseClient';
 	import {
@@ -19,6 +25,7 @@
 	import CalendarEventModal from '#lib/components/CalendarEventModal.svelte';
 	import { auth } from '#lib/auth.svelte';
 	import { ui } from '#lib/ui.svelte';
+	import { toast } from '#lib/toast.svelte';
 	import { page } from '$app/state';
 
 	import {
@@ -27,21 +34,37 @@
 		Calendar as CalendarIcon,
 		RotateCcw,
 		StickyNote,
-		BookOpen
+		BookOpen,
+		Loader2
 	} from 'lucide-svelte';
 
 	let { data }: PageProps = $props();
+
+	type DayLogSnapshot = {
+		completed_blocks: string[];
+		diary_content: string;
+		mood: string | null;
+	};
 
 	let viewingDate = $state(getTodayString());
 	let blocks = $state<ScheduleBlock[]>([]);
 	let completedBlockIds = $state<string[]>([]);
 	let diaryContent = $state<string>('');
 	let diaryMood = $state<string | null>(null);
+	let dayLogsCache = $state<Record<string, DayLogSnapshot>>({});
 	let notes = $state<QuickNote[]>([]);
 	let events = $state<CalendarEvent[]>([]);
+
 	let showEventModal = $state(false);
 	let editingEvent = $state<CalendarEvent | null>(null);
+	let modalInitialTitle = $state('');
+	let modalInitialCategory = $state<CalendarEventType>('examen');
+	let convertingNoteId = $state<string | null>(null);
+
 	let isLoading = $state(true);
+	let isSwitchingDay = $state(false);
+	let hasInitialized = false;
+	let lastParamDate: string | null = null;
 
 	let isConfigured = $derived(data.isConfigured);
 	let user = $derived(auth.user);
@@ -73,18 +96,34 @@
 
 	$effect(() => {
 		const paramDate = page.url.searchParams.get('date');
-		if (paramDate && /^\d{4}-\d{2}-\d{2}$/.test(paramDate) && paramDate !== viewingDate) {
-			viewingDate = paramDate;
+		if (paramDate && /^\d{4}-\d{2}-\d{2}$/.test(paramDate) && paramDate !== lastParamDate) {
+			lastParamDate = paramDate;
+			untrack(() => {
+				if (paramDate !== viewingDate) {
+					if (hasInitialized) {
+						void switchDate(paramDate);
+					} else {
+						viewingDate = paramDate;
+					}
+				}
+			});
 		}
 	});
 
 	$effect(() => {
 		if (auth.loading) return;
 		void user;
-		loadAllData(viewingDate);
+		const initialDate = untrack(() => viewingDate);
+		void loadAllData(initialDate);
 	});
 
-	// Carga paralela de bloques, notas y registro diario del día seleccionado
+	function applyDaySnapshot(snapshot: DayLogSnapshot) {
+		completedBlockIds = snapshot.completed_blocks;
+		diaryContent = snapshot.diary_content;
+		diaryMood = snapshot.mood;
+	}
+
+	// Carga paralela inicial de bloques, notas, eventos y registro del día seleccionado
 	async function loadAllData(targetDate: string) {
 		isLoading = true;
 		try {
@@ -111,28 +150,35 @@
 						.order('event_time', { ascending: true })
 				]);
 
+				if (blocksRes.error || notesRes.error || logRes.error) {
+					toast.error('Error al cargar algunos datos');
+				}
+
 				if (blocksRes.data) blocks = blocksRes.data as ScheduleBlock[];
 				if (notesRes.data) notes = notesRes.data as QuickNote[];
 
 				if (eventsRes.data) {
 					events = eventsRes.data as CalendarEvent[];
 				} else {
-					// Fallback a localStorage si la tabla no está creada aún en Supabase
 					const savedEvents = localStorage.getItem(LOCAL_EVENTS_KEY);
 					events = savedEvents ? JSON.parse(savedEvents) : [];
 				}
 
-				if (logRes.data) {
-					completedBlockIds = Array.isArray(logRes.data.completed_blocks) ? logRes.data.completed_blocks : [];
-					diaryContent = logRes.data.diary_content || '';
-					diaryMood = logRes.data.mood || null;
-				} else {
-					completedBlockIds = [];
-					diaryContent = '';
-					diaryMood = null;
+				const snapshot: DayLogSnapshot = logRes.data
+					? {
+							completed_blocks: Array.isArray(logRes.data.completed_blocks)
+								? logRes.data.completed_blocks
+								: [],
+							diary_content: logRes.data.diary_content || '',
+							mood: logRes.data.mood || null
+						}
+					: { completed_blocks: [], diary_content: '', mood: null };
+
+				dayLogsCache[targetDate] = snapshot;
+				if (viewingDate === targetDate) {
+					applyDaySnapshot(snapshot);
 				}
 			} else {
-				// Almacenamiento local para modo demo
 				const savedBlocks = localStorage.getItem(LOCAL_BLOCKS_KEY);
 				if (savedBlocks) {
 					blocks = JSON.parse(savedBlocks);
@@ -204,86 +250,117 @@
 
 				const logsMap = JSON.parse(localStorage.getItem(LOCAL_LOGS_KEY) || '{}');
 				const log = logsMap[targetDate];
-				if (log) {
-					completedBlockIds = log.completed_blocks || [];
-					diaryContent = log.diary_content || '';
-					diaryMood = log.mood || null;
-				} else {
-					completedBlockIds = [];
-					diaryContent = '';
-					diaryMood = null;
+				const snapshot: DayLogSnapshot = log
+					? {
+							completed_blocks: log.completed_blocks || [],
+							diary_content: log.diary_content || '',
+							mood: log.mood || null
+						}
+					: { completed_blocks: [], diary_content: '', mood: null };
+
+				dayLogsCache[targetDate] = snapshot;
+				if (viewingDate === targetDate) {
+					applyDaySnapshot(snapshot);
 				}
 			}
+			hasInitialized = true;
 		} catch (err) {
 			console.error('Error al cargar datos:', err);
+			toast.error('No se pudieron cargar los datos');
 		} finally {
 			isLoading = false;
 		}
 	}
 
 	async function switchDate(newDate: string) {
+		if (!newDate || newDate === viewingDate) return;
 		viewingDate = newDate;
-		// Solo cargamos el log del nuevo día si los bloques y notas ya están en memoria
-		if (blocks.length > 0) {
-			await loadDayOnly(newDate);
-		} else {
-			await loadAllData(newDate);
+
+		const cached = dayLogsCache[newDate];
+		if (cached) {
+			applyDaySnapshot(cached);
+			if (isConfigured && user) {
+				void loadDayOnly(newDate, false);
+			}
+			return;
+		}
+
+		isSwitchingDay = true;
+		try {
+			await loadDayOnly(newDate, true);
+		} finally {
+			if (viewingDate === newDate) {
+				isSwitchingDay = false;
+			}
 		}
 	}
 
-	async function loadDayOnly(targetDate: string) {
+	async function loadDayOnly(targetDate: string, showErrors = true) {
 		try {
+			let snapshot: DayLogSnapshot;
 			if (isConfigured && user) {
-				const { data: log } = await supabase
+				const { data: log, error } = await supabase
 					.from('daily_logs')
 					.select('*')
 					.eq('log_date', targetDate)
 					.maybeSingle();
 
-				if (log) {
-					completedBlockIds = Array.isArray(log.completed_blocks) ? log.completed_blocks : [];
-					diaryContent = log.diary_content || '';
-					diaryMood = log.mood || null;
-				} else {
-					completedBlockIds = [];
-					diaryContent = '';
-					diaryMood = null;
+				if (error) {
+					if (showErrors) toast.error('No se pudo cargar el registro del día');
+					return;
 				}
+
+				snapshot = log
+					? {
+							completed_blocks: Array.isArray(log.completed_blocks) ? log.completed_blocks : [],
+							diary_content: log.diary_content || '',
+							mood: log.mood || null
+						}
+					: { completed_blocks: [], diary_content: '', mood: null };
 			} else {
 				const logsMap = JSON.parse(localStorage.getItem(LOCAL_LOGS_KEY) || '{}');
 				const log = logsMap[targetDate];
-				if (log) {
-					completedBlockIds = log.completed_blocks || [];
-					diaryContent = log.diary_content || '';
-					diaryMood = log.mood || null;
-				} else {
-					completedBlockIds = [];
-					diaryContent = '';
-					diaryMood = null;
-				}
+				snapshot = log
+					? {
+							completed_blocks: log.completed_blocks || [],
+							diary_content: log.diary_content || '',
+							mood: log.mood || null
+						}
+					: { completed_blocks: [], diary_content: '', mood: null };
+			}
+
+			dayLogsCache[targetDate] = snapshot;
+			if (viewingDate === targetDate) {
+				applyDaySnapshot(snapshot);
 			}
 		} catch (err) {
 			console.error('Error al cargar el día:', err);
+			if (showErrors) toast.error('Error de conexión al cambiar de día');
 		}
 	}
 
 	// Gestión de bloques del horario
 	async function handleToggleComplete(blockId: string) {
-		const isCurrentlyCompleted = completedBlockIds.includes(blockId);
-		let updated: string[];
-		if (isCurrentlyCompleted) {
-			updated = completedBlockIds.filter((id) => id !== blockId);
-		} else {
-			updated = [...completedBlockIds, blockId];
-		}
+		const targetDate = viewingDate;
+		const previous = [...completedBlockIds];
+		const isCurrentlyCompleted = previous.includes(blockId);
+		const updated = isCurrentlyCompleted
+			? previous.filter((id) => id !== blockId)
+			: [...previous, blockId];
+
 		completedBlockIds = updated;
+		dayLogsCache[targetDate] = {
+			completed_blocks: updated,
+			diary_content: diaryContent,
+			mood: diaryMood
+		};
 
 		try {
 			if (isConfigured && user) {
-				await supabase.from('daily_logs').upsert(
+				const { error } = await supabase.from('daily_logs').upsert(
 					{
 						user_id: user.id,
-						log_date: viewingDate,
+						log_date: targetDate,
 						completed_blocks: updated,
 						diary_content: diaryContent,
 						mood: diaryMood,
@@ -291,10 +368,11 @@
 					},
 					{ onConflict: 'user_id,log_date' }
 				);
+				if (error) throw error;
 			} else {
 				const logsMap = JSON.parse(localStorage.getItem(LOCAL_LOGS_KEY) || '{}');
-				logsMap[viewingDate] = {
-					...(logsMap[viewingDate] || {}),
+				logsMap[targetDate] = {
+					...(logsMap[targetDate] || {}),
 					completed_blocks: updated,
 					diary_content: diaryContent,
 					mood: diaryMood,
@@ -304,6 +382,15 @@
 			}
 		} catch (err) {
 			console.error('Error al guardar bloque completado:', err);
+			if (viewingDate === targetDate) {
+				completedBlockIds = previous;
+			}
+			dayLogsCache[targetDate] = {
+				completed_blocks: previous,
+				diary_content: dayLogsCache[targetDate]?.diary_content || '',
+				mood: dayLogsCache[targetDate]?.mood ?? null
+			};
+			toast.error('No se pudo guardar el progreso del bloque');
 		}
 	}
 
@@ -314,9 +401,11 @@
 					.from('schedule_blocks')
 					.update(blockData)
 					.eq('id', blockData.id);
-				if (!error) {
-					blocks = blocks.map((b) => (b.id === blockData.id ? { ...b, ...blockData } : b));
+				if (error) {
+					toast.error('No se pudo actualizar el bloque');
+					return;
 				}
+				blocks = blocks.map((b) => (b.id === blockData.id ? { ...b, ...blockData } : b));
 			} else {
 				const { data: newBlock, error } = await supabase
 					.from('schedule_blocks')
@@ -326,9 +415,11 @@
 					})
 					.select()
 					.single();
-				if (!error && newBlock) {
-					blocks = [...blocks, newBlock as ScheduleBlock];
+				if (error || !newBlock) {
+					toast.error('No se pudo crear el bloque');
+					return;
 				}
+				blocks = [...blocks, newBlock as ScheduleBlock];
 			}
 		} else {
 			if (blockData.id) {
@@ -351,12 +442,33 @@
 	}
 
 	async function handleDeleteBlock(blockId: string) {
-		if (isConfigured && user) {
-			await supabase.from('schedule_blocks').delete().eq('id', blockId);
-		} else {
-			localStorage.setItem(LOCAL_BLOCKS_KEY, JSON.stringify(blocks.filter((b) => b.id !== blockId)));
-		}
+		const index = blocks.findIndex((b) => b.id === blockId);
+		if (index === -1) return;
+		const removed = blocks[index];
 		blocks = blocks.filter((b) => b.id !== blockId);
+
+		toast.showUndo({
+			message: `Bloque "${removed.title}" eliminado`,
+			onUndo: () => {
+				if (blocks.some((b) => b.id === removed.id)) return;
+				const next = [...blocks];
+				next.splice(Math.min(index, next.length), 0, removed);
+				blocks = next;
+			},
+			onCommit: async () => {
+				if (isConfigured && user) {
+					const { error } = await supabase.from('schedule_blocks').delete().eq('id', blockId);
+					if (error) {
+						const next = [...blocks];
+						next.splice(Math.min(index, next.length), 0, removed);
+						blocks = next;
+						toast.error('No se pudo eliminar el bloque');
+					}
+				} else {
+					localStorage.setItem(LOCAL_BLOCKS_KEY, JSON.stringify(blocks));
+				}
+			}
+		});
 	}
 
 	async function handleLoadTemplate() {
@@ -369,9 +481,11 @@
 				.from('schedule_blocks')
 				.insert(toInsert)
 				.select();
-			if (!error && inserted) {
-				blocks = inserted as ScheduleBlock[];
+			if (error || !inserted) {
+				toast.error('No se pudo cargar la rutina inicial');
+				return;
 			}
+			blocks = inserted as ScheduleBlock[];
 		} else {
 			const template = DEFAULT_SCHEDULE_BLOCKS.map((b, i) => ({
 				...b,
@@ -396,9 +510,11 @@
 				})
 				.select()
 				.single();
-			if (!error && newNote) {
-				notes = [newNote as QuickNote, ...notes];
+			if (error || !newNote) {
+				toast.error('No se pudo guardar la nota');
+				return;
 			}
+			notes = [newNote as QuickNote, ...notes];
 		} else {
 			const newNote: QuickNote = {
 				id: `demo-note-${Date.now()}`,
@@ -413,12 +529,38 @@
 		}
 	}
 
+	async function handleEditNote(noteId: string, newContent: string) {
+		const prev = notes.find((n) => n.id === noteId);
+		if (!prev) return;
+		notes = notes.map((n) => (n.id === noteId ? { ...n, content: newContent } : n));
+
+		if (isConfigured && user) {
+			const { error } = await supabase
+				.from('quick_notes')
+				.update({ content: newContent })
+				.eq('id', noteId);
+			if (error) {
+				notes = notes.map((n) => (n.id === noteId ? prev : n));
+				toast.error('No se pudo editar la nota');
+			}
+		} else {
+			localStorage.setItem(LOCAL_NOTES_KEY, JSON.stringify(notes));
+		}
+	}
+
 	async function handleTogglePin(noteId: string, currentPinned: boolean) {
 		const newPinned = !currentPinned;
 		notes = notes.map((n) => (n.id === noteId ? { ...n, is_pinned: newPinned } : n));
 
 		if (isConfigured && user) {
-			await supabase.from('quick_notes').update({ is_pinned: newPinned }).eq('id', noteId);
+			const { error } = await supabase
+				.from('quick_notes')
+				.update({ is_pinned: newPinned })
+				.eq('id', noteId);
+			if (error) {
+				notes = notes.map((n) => (n.id === noteId ? { ...n, is_pinned: currentPinned } : n));
+				toast.error('No se pudo fijar la nota');
+			}
 		} else {
 			localStorage.setItem(LOCAL_NOTES_KEY, JSON.stringify(notes));
 		}
@@ -429,44 +571,86 @@
 		notes = notes.map((n) => (n.id === noteId ? { ...n, is_archived: newArchived } : n));
 
 		if (isConfigured && user) {
-			await supabase.from('quick_notes').update({ is_archived: newArchived }).eq('id', noteId);
+			const { error } = await supabase
+				.from('quick_notes')
+				.update({ is_archived: newArchived })
+				.eq('id', noteId);
+			if (error) {
+				notes = notes.map((n) => (n.id === noteId ? { ...n, is_archived: currentArchived } : n));
+				toast.error('No se pudo actualizar la nota');
+			}
 		} else {
 			localStorage.setItem(LOCAL_NOTES_KEY, JSON.stringify(notes));
 		}
 	}
 
 	async function handleDeleteNote(noteId: string) {
+		const index = notes.findIndex((n) => n.id === noteId);
+		if (index === -1) return;
+		const removed = notes[index];
 		notes = notes.filter((n) => n.id !== noteId);
 
-		if (isConfigured && user) {
-			await supabase.from('quick_notes').delete().eq('id', noteId);
-		} else {
-			localStorage.setItem(LOCAL_NOTES_KEY, JSON.stringify(notes));
-		}
+		toast.showUndo({
+			message: 'Nota eliminada',
+			onUndo: () => {
+				if (notes.some((n) => n.id === removed.id)) return;
+				const next = [...notes];
+				next.splice(Math.min(index, next.length), 0, removed);
+				notes = next;
+			},
+			onCommit: async () => {
+				if (isConfigured && user) {
+					const { error } = await supabase.from('quick_notes').delete().eq('id', noteId);
+					if (error) {
+						const next = [...notes];
+						next.splice(Math.min(index, next.length), 0, removed);
+						notes = next;
+						toast.error('No se pudo eliminar la nota');
+					}
+				} else {
+					localStorage.setItem(LOCAL_NOTES_KEY, JSON.stringify(notes));
+				}
+			}
+		});
 	}
 
 	// Gestión del diario
-	async function handleSaveDiary(content: string, mood: string | null) {
-		diaryContent = content;
-		diaryMood = mood;
+	async function handleSaveDiary(content: string, mood: string | null, targetDate = viewingDate) {
+		const blocksForDay =
+			dayLogsCache[targetDate]?.completed_blocks ??
+			(targetDate === viewingDate ? completedBlockIds : []);
+
+		dayLogsCache[targetDate] = {
+			completed_blocks: blocksForDay,
+			diary_content: content,
+			mood
+		};
+
+		if (targetDate === viewingDate) {
+			diaryContent = content;
+			diaryMood = mood;
+		}
 
 		if (isConfigured && user) {
-			await supabase.from('daily_logs').upsert(
+			const { error } = await supabase.from('daily_logs').upsert(
 				{
 					user_id: user.id,
-					log_date: viewingDate,
-					completed_blocks: completedBlockIds,
+					log_date: targetDate,
+					completed_blocks: blocksForDay,
 					diary_content: content,
 					mood: mood,
 					updated_at: new Date().toISOString()
 				},
 				{ onConflict: 'user_id,log_date' }
 			);
+			if (error) {
+				throw error;
+			}
 		} else {
 			const logsMap = JSON.parse(localStorage.getItem(LOCAL_LOGS_KEY) || '{}');
-			logsMap[viewingDate] = {
-				...(logsMap[viewingDate] || {}),
-				completed_blocks: completedBlockIds,
+			logsMap[targetDate] = {
+				...(logsMap[targetDate] || {}),
+				completed_blocks: blocksForDay,
 				diary_content: content,
 				mood: mood,
 				updated_at: new Date().toISOString()
@@ -478,12 +662,40 @@
 	// Gestión de eventos, exámenes y recordatorios
 	function handleOpenAddEventModal() {
 		editingEvent = null;
+		modalInitialTitle = '';
+		modalInitialCategory = 'examen';
+		convertingNoteId = null;
 		showEventModal = true;
 	}
 
 	function handleEditEvent(ev: CalendarEvent) {
 		editingEvent = ev;
+		modalInitialTitle = '';
+		convertingNoteId = null;
 		showEventModal = true;
+	}
+
+	function handleConvertNoteToEvent(note: QuickNote) {
+		editingEvent = null;
+		modalInitialTitle = note.content;
+		modalInitialCategory = 'tarea';
+		convertingNoteId = note.id;
+		showEventModal = true;
+	}
+
+	async function finishNoteConversionIfNeeded() {
+		if (!convertingNoteId) return;
+		const noteId = convertingNoteId;
+		convertingNoteId = null;
+		await handleToggleArchive(noteId, false);
+		toast.showUndo({
+			message: 'Evento creado · Nota archivada',
+			actionLabel: 'Mantener nota',
+			onUndo: () => {
+				void handleToggleArchive(noteId, true);
+			},
+			onCommit: () => {}
+		});
 	}
 
 	async function handleSaveEvent(eventData: Partial<CalendarEvent>) {
@@ -524,6 +736,7 @@
 
 				if (!error && newEv) {
 					events = [...events, newEv as CalendarEvent];
+					await finishNoteConversionIfNeeded();
 					return;
 				}
 			}
@@ -552,6 +765,9 @@
 		}
 		events = updatedLocal;
 		localStorage.setItem(LOCAL_EVENTS_KEY, JSON.stringify(updatedLocal));
+		if (!eventData.id) {
+			await finishNoteConversionIfNeeded();
+		}
 	}
 
 	async function handleToggleCompleteEvent(eventId: string, currentCompleted: boolean) {
@@ -574,18 +790,64 @@
 	}
 
 	async function handleDeleteEvent(eventId: string) {
+		const index = events.findIndex((e) => e.id === eventId);
+		if (index === -1) return;
+		const removed = events[index];
 		events = events.filter((e) => e.id !== eventId);
 
-		if (isConfigured && user) {
-			const { error } = await supabase.from('calendar_events').delete().eq('id', eventId);
-			if (!error) return;
+		toast.showUndo({
+			message: `Evento "${removed.title}" eliminado`,
+			onUndo: () => {
+				if (events.some((e) => e.id === removed.id)) return;
+				const next = [...events];
+				next.splice(Math.min(index, next.length), 0, removed);
+				events = next;
+			},
+			onCommit: async () => {
+				if (isConfigured && user) {
+					const { error } = await supabase.from('calendar_events').delete().eq('id', eventId);
+					if (!error) return;
+				}
+
+				const local = JSON.parse(localStorage.getItem(LOCAL_EVENTS_KEY) || '[]');
+				const updated = local.filter((e: CalendarEvent) => e.id !== eventId);
+				localStorage.setItem(LOCAL_EVENTS_KEY, JSON.stringify(updated));
+			}
+		});
+	}
+
+	// Atajos de teclado discretos en escritorio
+	function handleGlobalKeydown(e: KeyboardEvent) {
+		if (showEventModal || e.ctrlKey || e.metaKey || e.altKey) return;
+
+		const target = e.target as HTMLElement | null;
+		if (
+			target &&
+			(target.tagName === 'INPUT' ||
+				target.tagName === 'TEXTAREA' ||
+				target.tagName === 'SELECT' ||
+				target.isContentEditable)
+		) {
+			return;
 		}
 
-		const local = JSON.parse(localStorage.getItem(LOCAL_EVENTS_KEY) || '[]');
-		const updated = local.filter((e: CalendarEvent) => e.id !== eventId);
-		localStorage.setItem(LOCAL_EVENTS_KEY, JSON.stringify(updated));
+		if (e.key === 'ArrowLeft') {
+			e.preventDefault();
+			void switchDate(shiftDate(viewingDate, -1));
+		} else if (e.key === 'ArrowRight') {
+			e.preventDefault();
+			void switchDate(shiftDate(viewingDate, 1));
+		} else if ((e.key === 't' || e.key === 'T') && !isToday(viewingDate)) {
+			e.preventDefault();
+			void switchDate(getTodayString());
+		} else if (e.key === 'n' || e.key === 'N') {
+			e.preventDefault();
+			handleOpenAddEventModal();
+		}
 	}
 </script>
+
+<svelte:window onkeydown={handleGlobalKeydown} />
 
 <div class="space-y-6 pb-8">
 	<!-- Cabecera del Día (en móvil se oculta en Notas para captura inmediata, visible en Hoy y Diario) -->
@@ -621,6 +883,9 @@
 					{#if diaryMood}
 						<span class="text-base" title="Estado de ánimo">{diaryMood}</span>
 					{/if}
+					{#if isSwitchingDay}
+						<Loader2 class="w-4 h-4 text-[#10b981] animate-spin" />
+					{/if}
 				</div>
 				{#if todayBlocksCount > 0 || todayEvents.length > 0}
 					<div class="flex items-center gap-3 text-xs text-[#64748b] mt-0.5">
@@ -643,7 +908,7 @@
 				type="button"
 				onclick={() => switchDate(shiftDate(viewingDate, -1))}
 				class="inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-[#9ca3af] hover:text-[#f3f4f6] hover:bg-white/[0.05] transition-all cursor-pointer font-medium"
-				title="Día anterior"
+				title="Día anterior (←)"
 			>
 				<ChevronLeft class="w-3.5 h-3.5" />
 				<span>Ayer</span>
@@ -654,6 +919,7 @@
 					type="button"
 					onclick={() => switchDate(getTodayString())}
 					class="inline-flex items-center gap-1 px-3 py-1.5 rounded-full font-semibold bg-[#10b981] text-[#030605] hover:bg-[#34d399] transition-all cursor-pointer"
+					title="Volver a hoy (T)"
 				>
 					<RotateCcw class="w-3 h-3 stroke-[2.8]" />
 					<span>Hoy</span>
@@ -664,7 +930,7 @@
 				type="button"
 				onclick={() => switchDate(shiftDate(viewingDate, 1))}
 				class="inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-[#9ca3af] hover:text-[#f3f4f6] hover:bg-white/[0.05] transition-all cursor-pointer font-medium"
-				title="Día siguiente"
+				title="Día siguiente (→)"
 			>
 				<span>Mañana</span>
 				<ChevronRight class="w-3.5 h-3.5" />
@@ -775,6 +1041,8 @@
 							embedded={true}
 							{notes}
 							onAddNote={handleAddNote}
+							onEditNote={handleEditNote}
+							onConvertToEvent={handleConvertNoteToEvent}
 							onTogglePin={handleTogglePin}
 							onToggleArchive={handleToggleArchive}
 							onDeleteNote={handleDeleteNote}
@@ -797,6 +1065,8 @@
 					<QuickNotes
 						{notes}
 						onAddNote={handleAddNote}
+						onEditNote={handleEditNote}
+						onConvertToEvent={handleConvertNoteToEvent}
 						onTogglePin={handleTogglePin}
 						onToggleArchive={handleToggleArchive}
 						onDeleteNote={handleDeleteNote}
@@ -820,10 +1090,14 @@
 <CalendarEventModal
 	show={showEventModal}
 	initialDate={viewingDate}
+	initialTitle={modalInitialTitle}
+	initialCategory={modalInitialCategory}
 	{editingEvent}
 	onSave={handleSaveEvent}
 	onClose={() => {
 		showEventModal = false;
 		editingEvent = null;
+		modalInitialTitle = '';
+		convertingNoteId = null;
 	}}
 />

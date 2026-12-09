@@ -5,6 +5,8 @@
 	import { supabase, isSupabaseConfigured } from '#lib/supabaseClient';
 	import { auth } from '#lib/auth.svelte';
 	import { ui, type MobileSection } from '#lib/ui.svelte';
+	import { toast } from '#lib/toast.svelte';
+	import ToastHost from '#lib/components/ToastHost.svelte';
 	import { navigating, page } from '$app/state';
 	import { resolve } from '$app/paths';
 	import { goto } from '$app/navigation';
@@ -16,12 +18,14 @@
 		StickyNote,
 		BookOpen,
 		User as UserIcon,
-		Download
+		Download,
+		WifiOff
 	} from 'lucide-svelte';
 
 	let { data, children }: LayoutProps = $props();
 
 	let deferredInstallPrompt = $state<any>(null);
+	let isOffline = $state(false);
 	let currentUser = $derived(auth.user);
 
 	$effect(() => {
@@ -38,18 +42,37 @@
 	});
 
 	onMount(() => {
+		ui.hydrateFromStorage();
+
 		if (typeof window !== 'undefined' && 'serviceWorker' in navigator) {
 			const swPath = resolve('/').replace(/\/$/, '') + '/service-worker.js';
 			navigator.serviceWorker.register(swPath).catch(() => {});
 		}
 
+		isOffline = typeof navigator !== 'undefined' ? !navigator.onLine : false;
+
+		const handleOnline = () => {
+			isOffline = false;
+		};
+		const handleOffline = () => {
+			isOffline = true;
+		};
+		const handleBeforeUnload = () => {
+			toast.flushPendingCommits();
+		};
 		const handlePrompt = (e: Event) => {
 			e.preventDefault();
 			deferredInstallPrompt = e;
 		};
 
+		window.addEventListener('online', handleOnline);
+		window.addEventListener('offline', handleOffline);
+		window.addEventListener('beforeunload', handleBeforeUnload);
 		window.addEventListener('beforeinstallprompt', handlePrompt);
 		return () => {
+			window.removeEventListener('online', handleOnline);
+			window.removeEventListener('offline', handleOffline);
+			window.removeEventListener('beforeunload', handleBeforeUnload);
 			window.removeEventListener('beforeinstallprompt', handlePrompt);
 		};
 	});
@@ -195,6 +218,13 @@
 
 	<!-- Contenido -->
 	<main class="flex-1 max-w-[1520px] w-full mx-auto px-3 sm:px-6 lg:px-10 py-5 sm:py-7 pb-24 lg:pb-10">
+		{#if isOffline}
+			<div class="mb-4 px-3.5 py-2 rounded-full bg-[#f59e0b]/10 border border-[#f59e0b]/25 text-[#fbbf24] text-xs flex items-center justify-center gap-2">
+				<WifiOff class="w-3.5 h-3.5 flex-shrink-0" />
+				<span>Sin conexión — los cambios en la nube podrían no sincronizarse hasta recuperar red</span>
+			</div>
+		{/if}
+
 		{#if auth.loading}
 			<div class="min-h-[50vh] flex flex-col items-center justify-center text-[#64748b] gap-3">
 				<div class="w-7 h-7 rounded-full border-2 border-[#10b981]/20 border-t-[#10b981] animate-spin"></div>
@@ -258,4 +288,6 @@
 			</a>
 		</nav>
 	{/if}
+
+	<ToastHost />
 </div>

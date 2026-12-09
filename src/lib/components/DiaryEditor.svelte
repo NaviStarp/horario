@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { onDestroy } from 'svelte';
 	import { marked } from 'marked';
+	import { toast } from '#lib/toast.svelte';
 	import {
 		Eye,
 		Edit3,
@@ -25,27 +26,61 @@
 		mood: string | null;
 		viewingDate: string;
 		embedded?: boolean;
-		onSaveDiary: (content: string, mood: string | null) => Promise<void>;
+		onSaveDiary: (content: string, mood: string | null, targetDate: string) => Promise<void>;
 	} = $props();
 
 	let content = $state('');
 	let selectedMood = $state<string | null>(null);
 	let activeTab = $state<'write' | 'preview'>('write');
 	let saveStatus = $state<'idle' | 'pending' | 'saving' | 'saved' | 'error'>('idle');
-	let lastSavedAt = $state<Date | null>(null);
+	let isDirty = $state(false);
 	let textareaEl = $state<HTMLTextAreaElement | null>(null);
 
-	let debounceTimer: any = null;
+	let activeDate = '';
+	let debounceTimer: ReturnType<typeof setTimeout> | null = null;
 
 	$effect(() => {
-		if (debounceTimer) clearTimeout(debounceTimer);
-		content = diaryContent;
-		selectedMood = mood;
-		saveStatus = 'idle';
+		const incomingDate = viewingDate;
+		const incomingContent = diaryContent;
+		const incomingMood = mood;
+
+		if (!activeDate) {
+			activeDate = incomingDate;
+			content = incomingContent;
+			selectedMood = incomingMood;
+			isDirty = false;
+			saveStatus = 'idle';
+			return;
+		}
+
+		if (incomingDate !== activeDate) {
+			const previousDate = activeDate;
+			if (isDirty) {
+				if (debounceTimer) clearTimeout(debounceTimer);
+				const pendingContent = content;
+				const pendingMood = selectedMood;
+				void onSaveDiary(pendingContent, pendingMood, previousDate).catch(() => {
+					toast.error('No se pudo guardar el diario del día anterior');
+				});
+			}
+			activeDate = incomingDate;
+			content = incomingContent;
+			selectedMood = incomingMood;
+			isDirty = false;
+			saveStatus = 'idle';
+		} else if (!isDirty) {
+			content = incomingContent;
+			selectedMood = incomingMood;
+		}
 	});
 
 	onDestroy(() => {
 		if (debounceTimer) clearTimeout(debounceTimer);
+		if (isDirty && activeDate) {
+			void onSaveDiary(content, selectedMood, activeDate).catch(() => {
+				toast.error('No se pudieron guardar los últimos cambios del diario');
+			});
+		}
 	});
 
 	const MOOD_OPTIONS = [
@@ -59,27 +94,34 @@
 	];
 
 	function triggerAutosave() {
+		isDirty = true;
 		saveStatus = 'pending';
 		if (debounceTimer) clearTimeout(debounceTimer);
+		const targetDate = activeDate || viewingDate;
 
 		debounceTimer = setTimeout(async () => {
-			await executeSave();
+			await executeSave(targetDate);
 		}, 1500);
 	}
 
-	async function executeSave() {
+	async function executeSave(dateToSave = activeDate || viewingDate) {
 		if (debounceTimer) clearTimeout(debounceTimer);
 		saveStatus = 'saving';
+		const savedContent = content;
+		const savedMood = selectedMood;
 		try {
-			await onSaveDiary(content, selectedMood);
+			await onSaveDiary(savedContent, savedMood, dateToSave);
+			if (content === savedContent && selectedMood === savedMood) {
+				isDirty = false;
+			}
 			saveStatus = 'saved';
-			lastSavedAt = new Date();
 			setTimeout(() => {
 				if (saveStatus === 'saved') saveStatus = 'idle';
 			}, 3000);
 		} catch (err) {
 			console.error('Error al guardar diario:', err);
 			saveStatus = 'error';
+			toast.error('Error al guardar el diario');
 		}
 	}
 
@@ -271,7 +313,7 @@
 			<div class="flex-1"></div>
 			<button
 				type="button"
-				onclick={executeSave}
+				onclick={() => executeSave()}
 				class="px-2.5 py-1 text-[11px] font-medium text-[#34d399] hover:bg-[#10b981]/10 rounded-full transition-colors cursor-pointer"
 			>
 				Guardar
