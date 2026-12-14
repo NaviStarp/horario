@@ -1,12 +1,12 @@
 <!doctype html>
-<html lang="es" class="dark">
+<html lang="es" data-theme="dark" data-layout="compact">
 	<head>
 		<meta charset="utf-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 		<meta name="text-scale" content="scale" />
 
 		<!-- PWA Primary Meta Tags -->
-		<meta name="theme-color" content="#070d0a" />
+		<meta name="theme-color" content="#0a0a0a" />
 		<meta name="mobile-web-app-capable" content="yes" />
 		<meta name="apple-mobile-web-app-capable" content="yes" />
 		<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -21,47 +21,70 @@
 		<!-- Fuentes optimizadas (sin bloquear renderizado) -->
 		<link rel="preconnect" href="https://fonts.googleapis.com" />
 		<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-		<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" />
-		<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
+		<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" />
+		<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
 		<noscript>
-			<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+			<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
 		</noscript>
 
-		<link href="/horario/_app/immutable/entry/start.DAxxrUz7.js" rel="modulepreload">
+		<script>
+			(function () {
+				try {
+					var raw = localStorage.getItem('horario_ui_prefs_v1');
+					var theme = raw ? JSON.parse(raw).theme : null;
+					if (theme === 'dark' || theme === 'light' || theme === 'oled') {
+						document.documentElement.dataset.theme = theme;
+						var meta = document.querySelector('meta[name="theme-color"]');
+						if (meta) {
+							meta.setAttribute(
+								'content',
+								theme === 'light' ? '#ffffff' : theme === 'oled' ? '#000000' : '#0a0a0a'
+							);
+						}
+					}
+				} catch (e) {}
+			})();
+		</script>
+
+		<link href="/horario/_app/immutable/entry/start.DzHtAlit.js" rel="modulepreload">
 		<link href="/horario/_app/immutable/entry/payload.DSmR2FwN.js" rel="modulepreload">
 		<link href="/horario/_app/immutable/chunks/DclECHGd.js" rel="modulepreload">
-		<link href="/horario/_app/immutable/chunks/CV4B-N3r.js" rel="modulepreload">
-		<link href="/horario/_app/immutable/chunks/B9Yrwnv3.js" rel="modulepreload">
-		<link href="/horario/_app/immutable/chunks/DGu-JdQT.js" rel="modulepreload">
-		<link href="/horario/_app/immutable/chunks/DcAN0rYb.js" rel="modulepreload">
-		<link href="/horario/_app/immutable/entry/app.Co_4oQm2.js" rel="modulepreload">
-		<link href="/horario/_app/immutable/nodes/0.DWPch4XG.js" rel="modulepreload">
-		<link href="/horario/_app/immutable/chunks/Bzc7uW1H.js" rel="modulepreload">
-		<link href="/horario/_app/immutable/chunks/CHdHG-_Y.js" rel="modulepreload">
-		<link href="/horario/_app/immutable/chunks/45KbBABC.js" rel="modulepreload">
-		<link href="/horario/_app/immutable/chunks/DeBqV3WZ.js" rel="modulepreload">
-		<link href="/horario/_app/immutable/chunks/CZo0Noua.js" rel="modulepreload">
-		<link href="/horario/_app/immutable/chunks/DYi-NHVD.js" rel="modulepreload">
-		<link href="/horario/_app/immutable/nodes/2.D-vPV2OO.js" rel="modulepreload">
-		<link href="/horario/_app/immutable/chunks/smexclJJ.js" rel="modulepreload">
+		<link href="/horario/_app/immutable/chunks/Dx4OjTVN.js" rel="modulepreload">
+		<link href="/horario/_app/immutable/chunks/BOCo1l-n.js" rel="modulepreload">
+		<link href="/horario/_app/immutable/chunks/LJc-GtTk.js" rel="modulepreload">
+		<link href="/horario/_app/immutable/chunks/BMX4RxAa.js" rel="modulepreload">
+		<link href="/horario/_app/immutable/entry/app.B_e3d1lM.js" rel="modulepreload">
+		<link href="/horario/_app/immutable/nodes/0.CTaH6JNm.js" rel="modulepreload">
+		<link href="/horario/_app/immutable/chunks/CJQVyYV8.js" rel="modulepreload">
+		<link href="/horario/_app/immutable/chunks/CkwCcHv-.js" rel="modulepreload">
+		<link href="/horario/_app/immutable/chunks/5nRsIxut.js" rel="modulepreload">
+		<link href="/horario/_app/immutable/chunks/Cyzu2b6b.js" rel="modulepreload">
+		<link href="/horario/_app/immutable/chunks/DgXWKkt5.js" rel="modulepreload">
+		<link href="/horario/_app/immutable/chunks/gzMwHpjZ.js" rel="modulepreload">
+		<link href="/horario/_app/immutable/chunks/DN5Pr9c0.js" rel="modulepreload">
+		<link href="/horario/_app/immutable/nodes/2.C2GMgMu-.js" rel="modulepreload">
+		<link href="/horario/_app/immutable/chunks/B74DJ-d8.js" rel="modulepreload">
+		<link href="/horario/_app/immutable/chunks/Ca0nS9or.js" rel="modulepreload">
+		<link href="/horario/_app/immutable/chunks/7GcuE45i.js" rel="modulepreload">
+		<link href="/horario/_app/immutable/chunks/CL82Vo4k.js" rel="modulepreload">
 		
-		<link href="/horario/_app/immutable/assets/0.BQpAW-cF.css" rel="stylesheet">
+		<link href="/horario/_app/immutable/assets/0.BGireXta.css" rel="stylesheet">
 	</head>
-	<body data-sveltekit-preload-data="hover" class="bg-[#030605] text-[#f3f4f6] font-sans antialiased selection:bg-[#10b981]/25 selection:text-[#34d399]">
+	<body data-sveltekit-preload-data="hover" class="bg-[var(--bg-primary)] text-[var(--text-primary)] font-sans antialiased selection:bg-[var(--primary-subtle)] selection:text-[var(--text-technical)]">
 		<div style="display: contents">
 			<script>
 				{
-					__sveltekit_ldg9pb = {
+					__sveltekit_xp896h = {
 						base: "/horario",
-						version: "1796847058757",
+						version: "1797267099241",
 						assets: "/horario"
 					};
 
 					const element = document.currentScript.parentElement;
 
-					import("/horario/_app/immutable/entry/start.DAxxrUz7.js").then(async (kit) => {
-						kit.init(__sveltekit_ldg9pb);
-						const app = await import("/horario/_app/immutable/entry/app.Co_4oQm2.js");
+					import("/horario/_app/immutable/entry/start.DzHtAlit.js").then(async (kit) => {
+						kit.init(__sveltekit_xp896h);
+						const app = await import("/horario/_app/immutable/entry/app.B_e3d1lM.js");
 						kit.start(app, element);
 					});
 
