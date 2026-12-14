@@ -89,6 +89,53 @@ create table if not exists public.calendar_events (
 create index if not exists idx_calendar_events_user_date on public.calendar_events(user_id, event_date);
 
 -- ============================================================
+-- TABLA 5: subjects (Asignaturas universitarias)
+-- ============================================================
+create table if not exists public.subjects (
+    id uuid primary key default gen_random_uuid(),
+    user_id uuid not null references auth.users(id) on delete cascade default auth.uid(),
+    name text not null,
+    short_name text not null,
+    color text not null default '#10b981',
+    classroom text null,
+    professor text null,
+    semester text null,
+    is_archived boolean not null default false,
+    created_at timestamp with time zone default timezone('utc'::text, now()) not null
+);
+
+create index if not exists idx_subjects_user on public.subjects(user_id, is_archived, created_at desc);
+
+-- ============================================================
+-- TABLA 6: subject_items (Temario, prácticas/tareas y exámenes)
+-- ============================================================
+create table if not exists public.subject_items (
+    id uuid primary key default gen_random_uuid(),
+    user_id uuid not null references auth.users(id) on delete cascade default auth.uid(),
+    subject_id uuid not null references public.subjects(id) on delete cascade,
+    kind text not null default 'topic' check (kind in ('topic', 'task', 'exam')),
+    title text not null,
+    status text not null default 'pending' check (status in ('pending', 'in_progress', 'done')),
+    due_date date null,
+    weight numeric(5,2) null check (weight is null or (weight >= 0 and weight <= 100)),
+    grade numeric(4,2) null check (grade is null or (grade >= 0 and grade <= 10)),
+    sort_order integer not null default 0,
+    created_at timestamp with time zone default timezone('utc'::text, now()) not null
+);
+
+create index if not exists idx_subject_items_subject on public.subject_items(user_id, subject_id, kind, sort_order);
+create index if not exists idx_subject_items_due_date on public.subject_items(user_id, due_date) where due_date is not null;
+
+-- ============================================================
+-- CONEXIÓN OPCIONAL CON TABLAS EXISTENTES (nullable)
+-- ============================================================
+alter table public.calendar_events add column if not exists subject_id uuid null references public.subjects(id) on delete set null;
+create index if not exists idx_calendar_events_subject on public.calendar_events(user_id, subject_id) where subject_id is not null;
+
+alter table public.quick_notes add column if not exists subject_id uuid null references public.subjects(id) on delete set null;
+create index if not exists idx_quick_notes_subject on public.quick_notes(user_id, subject_id) where subject_id is not null;
+
+-- ============================================================
 -- ROW LEVEL SECURITY (RLS) - PRIVACIDAD ABSOLUTA
 -- ============================================================
 -- Activamos RLS en todas las tablas
@@ -96,6 +143,8 @@ alter table public.schedule_blocks enable row level security;
 alter table public.daily_logs enable row level security;
 alter table public.quick_notes enable row level security;
 alter table public.calendar_events enable row level security;
+alter table public.subjects enable row level security;
+alter table public.subject_items enable row level security;
 
 -- Políticas estrictas: auth.uid() = user_id
 -- 1. schedule_blocks
@@ -164,6 +213,40 @@ create policy "calendar_events_update_policy" on public.calendar_events
 
 drop policy if exists "calendar_events_delete_policy" on public.calendar_events;
 create policy "calendar_events_delete_policy" on public.calendar_events
+    for delete using (auth.uid() = user_id);
+
+-- 5. subjects
+drop policy if exists "subjects_select_policy" on public.subjects;
+create policy "subjects_select_policy" on public.subjects
+    for select using (auth.uid() = user_id);
+
+drop policy if exists "subjects_insert_policy" on public.subjects;
+create policy "subjects_insert_policy" on public.subjects
+    for insert with check (auth.uid() = user_id);
+
+drop policy if exists "subjects_update_policy" on public.subjects;
+create policy "subjects_update_policy" on public.subjects
+    for update using (auth.uid() = user_id);
+
+drop policy if exists "subjects_delete_policy" on public.subjects;
+create policy "subjects_delete_policy" on public.subjects
+    for delete using (auth.uid() = user_id);
+
+-- 6. subject_items
+drop policy if exists "subject_items_select_policy" on public.subject_items;
+create policy "subject_items_select_policy" on public.subject_items
+    for select using (auth.uid() = user_id);
+
+drop policy if exists "subject_items_insert_policy" on public.subject_items;
+create policy "subject_items_insert_policy" on public.subject_items
+    for insert with check (auth.uid() = user_id);
+
+drop policy if exists "subject_items_update_policy" on public.subject_items;
+create policy "subject_items_update_policy" on public.subject_items
+    for update using (auth.uid() = user_id);
+
+drop policy if exists "subject_items_delete_policy" on public.subject_items;
+create policy "subject_items_delete_policy" on public.subject_items
     for delete using (auth.uid() = user_id);
 
 -- ============================================================

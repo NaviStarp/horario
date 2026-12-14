@@ -4,7 +4,7 @@
 	import type { LayoutProps } from './$types';
 	import { supabase, isSupabaseConfigured } from '#lib/supabaseClient';
 	import { auth } from '#lib/auth.svelte';
-	import { ui, type MobileSection } from '#lib/ui.svelte';
+	import { ui, type MobileSection, type ThemeMode } from '#lib/ui.svelte';
 	import { toast } from '#lib/toast.svelte';
 	import ToastHost from '#lib/components/ToastHost.svelte';
 	import { navigating, page } from '$app/state';
@@ -17,10 +17,20 @@
 		Clock,
 		StickyNote,
 		BookOpen,
+		GraduationCap,
 		User as UserIcon,
 		Download,
-		WifiOff
+		WifiOff,
+		Sun,
+		Moon,
+		Contrast
 	} from 'lucide-svelte';
+
+	const THEME_OPTIONS: Array<{ id: ThemeMode; label: string }> = [
+		{ id: 'dark', label: 'Dark' },
+		{ id: 'light', label: 'Light' },
+		{ id: 'oled', label: 'True OLED' }
+	];
 
 	let { data, children }: LayoutProps = $props();
 
@@ -122,58 +132,98 @@
 
 <!-- Indicador de navegación superior -->
 {#if navigating.to}
-	<div class="fixed top-0 left-0 right-0 h-[2px] bg-gradient-to-r from-[#10b981] via-[#34d399] to-[#10b981] z-50 animate-pulse shadow-[0_0_8px_#10b981]"></div>
+	<div class="fixed top-0 left-0 right-0 h-[2px] bg-[var(--primary)] z-50 animate-pulse"></div>
 {/if}
 
-<div class="min-h-screen flex flex-col text-[#f3f4f6] font-sans selection:bg-[#10b981]/20 selection:text-[#34d399]">
-	<!-- Barra superior minimalista -->
-	<header class="sticky top-0 z-40 w-full backdrop-blur-xl bg-[#030605]/75 border-b border-white/[0.06] px-4 sm:px-6 lg:px-10 py-3 transition-colors">
-		<div class="max-w-[1520px] mx-auto flex items-center justify-between gap-4">
-			<div class="flex items-center gap-6">
+<div class="min-h-screen flex flex-col bg-[var(--bg-primary)] text-[var(--text-primary)] font-sans selection:bg-[var(--primary-subtle)] selection:text-[var(--text-technical)]">
+	<!-- Barra superior sticky de borde a borde -->
+	<header class="sticky top-0 z-40 h-14 w-full backdrop-blur-xl bg-[var(--surface-glass)] border-b border-[var(--border)] transition-colors">
+		<div class="blueprint-canvas h-full flex items-center justify-between gap-3">
+			<div class="flex items-center gap-5">
 				<a href={resolve('/')} class="flex items-center gap-2.5 group">
-					<span class="relative flex h-2.5 w-2.5">
-						<span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#10b981] opacity-40"></span>
-						<span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-[#10b981]"></span>
-					</span>
-					<span class="text-sm font-semibold tracking-tight text-[#f3f4f6] group-hover:text-white transition-colors">
-						Horario
+					<span class="badge-live__dot"></span>
+					<span class="font-mono text-xs flex items-center gap-1.5 tracking-tight">
+						<span class="text-[var(--text-dim)] hidden sm:inline">navistarp</span>
+						<span class="text-[var(--text-dim)] hidden sm:inline">/</span>
+						<span class="font-semibold text-[var(--text-primary)] group-hover:text-[var(--text-technical)] transition-colors">horario</span>
 					</span>
 				</a>
 
 				{#if currentUser || auth.isDemo || !data.isConfigured}
 					{@const isDashboard = page.url.pathname === resolve('/') || page.url.pathname === resolve('/') + '/'}
 					{@const isHistorial = page.url.pathname.includes('/historial')}
-					<nav class="hidden lg:flex items-center gap-1 p-1 rounded-full bg-white/[0.03] border border-white/[0.06] text-xs">
+					{@const isAsignaturas = page.url.pathname.includes('/asignaturas')}
+					<nav class="hidden lg:flex items-center gap-0.5 p-0.5 rounded-[var(--radius-sm)] bg-[var(--surface-pill)] border border-[var(--border)] text-xs">
 						<a
 							href={resolve('/')}
-							class="px-3.5 py-1.5 rounded-full transition-all flex items-center gap-1.5 font-medium
+							class="px-3 py-1 rounded-[var(--radius-xs)] transition-colors flex items-center gap-1.5 font-medium border
 								{isDashboard
-									? 'bg-[#10b981]/15 text-[#34d399]'
-									: 'text-[#9ca3af] hover:text-[#f3f4f6]'}"
+									? 'bg-[var(--surface-card)] text-[var(--text-technical)] border-[var(--border-emerald)]'
+									: 'text-[var(--text-muted)] hover:text-[var(--text-primary)] border-transparent'}"
 						>
 							<Clock class="w-3.5 h-3.5" />
 							<span>Hoy</span>
 						</a>
 						<a
 							href={resolve('/historial')}
-							class="px-3.5 py-1.5 rounded-full transition-all flex items-center gap-1.5 font-medium
+							class="px-3 py-1 rounded-[var(--radius-xs)] transition-colors flex items-center gap-1.5 font-medium border
 								{isHistorial
-									? 'bg-[#10b981]/15 text-[#34d399]'
-									: 'text-[#9ca3af] hover:text-[#f3f4f6]'}"
+									? 'bg-[var(--surface-card)] text-[var(--text-technical)] border-[var(--border-emerald)]'
+									: 'text-[var(--text-muted)] hover:text-[var(--text-primary)] border-transparent'}"
 						>
 							<Calendar class="w-3.5 h-3.5" />
 							<span>Calendario</span>
+						</a>
+						<a
+							href={resolve('/asignaturas')}
+							class="px-3 py-1 rounded-[var(--radius-xs)] transition-colors flex items-center gap-1.5 font-medium border
+								{isAsignaturas
+									? 'bg-[var(--surface-card)] text-[var(--text-technical)] border-[var(--border-emerald)]'
+									: 'text-[var(--text-muted)] hover:text-[var(--text-primary)] border-transparent'}"
+						>
+							<GraduationCap class="w-3.5 h-3.5" />
+							<span>Asignaturas</span>
 						</a>
 					</nav>
 				{/if}
 			</div>
 
-			<div class="flex items-center gap-2.5">
+			<div class="flex items-center gap-2">
+				<!-- Selector de 3 modos acromáticos -->
+				<div
+					role="group"
+					aria-label="Modo de color"
+					class="inline-flex items-center gap-0.5 p-0.5 rounded-[var(--radius-sm)] bg-[var(--surface-pill)] border border-[var(--border)]"
+				>
+					{#each THEME_OPTIONS as mode}
+						{@const isActive = ui.theme === mode.id}
+						<button
+							type="button"
+							onclick={() => ui.setTheme(mode.id)}
+							aria-pressed={isActive}
+							title={mode.label}
+							aria-label={mode.label}
+							class="p-1.5 rounded-[var(--radius-xs)] transition-colors cursor-pointer border
+								{isActive
+									? 'bg-[var(--surface-card)] text-[var(--text-technical)] border-[var(--border-emerald)]'
+									: 'text-[var(--text-dim)] hover:text-[var(--text-primary)] border-transparent'}"
+						>
+							{#if mode.id === 'dark'}
+								<Moon class="w-3.5 h-3.5" />
+							{:else if mode.id === 'light'}
+								<Sun class="w-3.5 h-3.5" />
+							{:else}
+								<Contrast class="w-3.5 h-3.5" />
+							{/if}
+						</button>
+					{/each}
+				</div>
+
 				{#if deferredInstallPrompt}
 					<button
 						type="button"
 						onclick={promptInstall}
-						class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#10b981]/15 border border-[#10b981]/30 text-[#34d399] hover:bg-[#10b981] hover:text-[#030605] text-xs font-medium transition-all cursor-pointer"
+						class="btn-cta inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs cursor-pointer"
 						title="Instalar aplicación"
 					>
 						<Download class="w-3.5 h-3.5" />
@@ -182,16 +232,16 @@
 				{/if}
 
 				{#if currentUser}
-					<div class="flex items-center gap-2">
-						<span class="hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/[0.03] border border-white/[0.06] text-xs text-[#9ca3af]">
-							<UserIcon class="w-3 h-3 text-[#10b981]" />
+					<div class="flex items-center gap-1.5">
+						<span class="pill hidden md:inline-flex">
+							<UserIcon class="w-3 h-3 text-[var(--primary)]" />
 							<span class="max-w-[150px] truncate">{currentUser.email}</span>
 						</span>
 
 						<button
 							type="button"
 							onclick={handleLogout}
-							class="p-2 rounded-full text-[#64748b] hover:text-[#ef4444] hover:bg-[#ef4444]/10 transition-all cursor-pointer"
+							class="p-1.5 rounded-[var(--radius-sm)] text-[var(--text-dim)] hover:text-[var(--danger)] hover:bg-[var(--danger-subtle)] transition-colors cursor-pointer"
 							title="Cerrar sesión"
 							aria-label="Cerrar sesión"
 						>
@@ -199,12 +249,14 @@
 						</button>
 					</div>
 				{:else if auth.isDemo}
-					<div class="flex items-center gap-2">
-						<span class="px-2.5 py-1 rounded-full bg-[#f59e0b]/10 text-[#f59e0b] text-[11px] font-medium">Demo</span>
+					<div class="flex items-center gap-1.5">
+						<span class="pill !border-[var(--warning-border)] !bg-[var(--warning-subtle)] !text-[var(--warning)] uppercase tracking-[0.06em]">
+							Demo
+						</span>
 						<button
 							type="button"
 							onclick={handleLogout}
-							class="p-2 rounded-full text-[#64748b] hover:text-[#ef4444] hover:bg-[#ef4444]/10 transition-all cursor-pointer"
+							class="p-1.5 rounded-[var(--radius-sm)] text-[var(--text-dim)] hover:text-[var(--danger)] hover:bg-[var(--danger-subtle)] transition-colors cursor-pointer"
 							title="Salir del modo demo"
 							aria-label="Salir del modo demo"
 						>
@@ -217,18 +269,18 @@
 	</header>
 
 	<!-- Contenido -->
-	<main class="flex-1 max-w-[1520px] w-full mx-auto px-3 sm:px-6 lg:px-10 py-5 sm:py-7 pb-24 lg:pb-10">
+	<main class="blueprint-canvas flex-1 w-full pt-[var(--page-pad-top)] pb-24 lg:pb-[var(--page-pad-bottom)]">
 		{#if isOffline}
-			<div class="mb-4 px-3.5 py-2 rounded-full bg-[#f59e0b]/10 border border-[#f59e0b]/25 text-[#fbbf24] text-xs flex items-center justify-center gap-2">
+			<div class="mb-5 px-3.5 py-2 rounded-[var(--radius-sm)] bg-[var(--warning-subtle)] border border-[var(--warning-border)] text-[var(--warning)] text-xs font-mono flex items-center justify-center gap-2">
 				<WifiOff class="w-3.5 h-3.5 flex-shrink-0" />
 				<span>Sin conexión — los cambios en la nube podrían no sincronizarse hasta recuperar red</span>
 			</div>
 		{/if}
 
 		{#if auth.loading}
-			<div class="min-h-[50vh] flex flex-col items-center justify-center text-[#64748b] gap-3">
-				<div class="w-7 h-7 rounded-full border-2 border-[#10b981]/20 border-t-[#10b981] animate-spin"></div>
-				<p class="text-xs">Cargando tu espacio...</p>
+			<div class="min-h-[50vh] flex flex-col items-center justify-center text-[var(--text-dim)] gap-3">
+				<div class="w-6 h-6 rounded-full border-2 border-[var(--border-emerald)] border-t-[var(--primary)] animate-spin"></div>
+				<p class="font-mono text-[11px] uppercase tracking-[0.08em]">Cargando tu espacio...</p>
 			</div>
 		{:else}
 			{@render children()}
@@ -239,53 +291,67 @@
 	{#if currentUser || auth.isDemo || !data.isConfigured}
 		{@const isDashboard = page.url.pathname === resolve('/') || page.url.pathname === resolve('/') + '/'}
 		{@const isHistorial = page.url.pathname.includes('/historial')}
-		<nav aria-label="Navegación móvil inferior" class="lg:hidden fixed bottom-3 left-1/2 -translate-x-1/2 z-40 flex items-center gap-1 p-1.5 rounded-full bg-[#0a120e]/92 backdrop-blur-xl border border-white/[0.1] shadow-[0_10px_35px_rgba(0,0,0,0.8)] max-w-[calc(100vw-24px)]">
-			<button
-				type="button"
-				onclick={() => navigateMobileSection('hoy')}
-				class="flex items-center gap-1.5 py-2 px-3.5 sm:px-4 rounded-full text-xs font-medium transition-all cursor-pointer
-					{isDashboard && ui.mobileSection === 'hoy'
-						? 'bg-[#10b981] text-[#030605] font-semibold shadow-[0_0_15px_rgba(16,185,129,0.3)]'
-						: 'text-[#9ca3af] hover:text-[#f3f4f6]'}"
-			>
-				<Clock class="w-4 h-4 flex-shrink-0" />
-				<span>Hoy</span>
-			</button>
+		{@const isAsignaturas = page.url.pathname.includes('/asignaturas')}
+		<nav aria-label="Navegación móvil inferior" class="lg:hidden fixed bottom-3 left-1/2 -translate-x-1/2 z-40 max-w-[calc(100vw-24px)]">
+			<div class="cad-corners flex items-center gap-0.5 sm:gap-1 p-1 rounded-[var(--radius-lg)] bg-[var(--surface-glass)] backdrop-blur-xl border border-[var(--border-hover)] shadow-[var(--shadow-float)]">
+				<button
+					type="button"
+					onclick={() => navigateMobileSection('hoy')}
+					class="flex flex-col sm:flex-row items-center gap-0.5 sm:gap-1.5 py-1.5 sm:py-2 px-2.5 sm:px-3.5 rounded-[var(--radius-sm)] text-[10px] sm:text-xs font-medium transition-colors cursor-pointer
+						{isDashboard && ui.mobileSection === 'hoy'
+							? 'bg-[var(--cta-bg)] text-[var(--cta-fg)] font-semibold'
+							: 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'}"
+				>
+					<Clock class="w-4 h-4 flex-shrink-0" />
+					<span>Hoy</span>
+				</button>
 
-			<button
-				type="button"
-				onclick={() => navigateMobileSection('notas')}
-				class="flex items-center gap-1.5 py-2 px-3.5 sm:px-4 rounded-full text-xs font-medium transition-all cursor-pointer
-					{isDashboard && ui.mobileSection === 'notas'
-						? 'bg-[#10b981] text-[#030605] font-semibold shadow-[0_0_15px_rgba(16,185,129,0.3)]'
-						: 'text-[#9ca3af] hover:text-[#f3f4f6]'}"
-			>
-				<StickyNote class="w-4 h-4 flex-shrink-0" />
-				<span>Notas</span>
-			</button>
+				<button
+					type="button"
+					onclick={() => navigateMobileSection('notas')}
+					class="flex flex-col sm:flex-row items-center gap-0.5 sm:gap-1.5 py-1.5 sm:py-2 px-2.5 sm:px-3.5 rounded-[var(--radius-sm)] text-[10px] sm:text-xs font-medium transition-colors cursor-pointer
+						{isDashboard && ui.mobileSection === 'notas'
+							? 'bg-[var(--cta-bg)] text-[var(--cta-fg)] font-semibold'
+							: 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'}"
+				>
+					<StickyNote class="w-4 h-4 flex-shrink-0" />
+					<span>Notas</span>
+				</button>
 
-			<button
-				type="button"
-				onclick={() => navigateMobileSection('diario')}
-				class="flex items-center gap-1.5 py-2 px-3.5 sm:px-4 rounded-full text-xs font-medium transition-all cursor-pointer
-					{isDashboard && ui.mobileSection === 'diario'
-						? 'bg-[#10b981] text-[#030605] font-semibold shadow-[0_0_15px_rgba(16,185,129,0.3)]'
-						: 'text-[#9ca3af] hover:text-[#f3f4f6]'}"
-			>
-				<BookOpen class="w-4 h-4 flex-shrink-0" />
-				<span>Diario</span>
-			</button>
+				<button
+					type="button"
+					onclick={() => navigateMobileSection('diario')}
+					class="flex flex-col sm:flex-row items-center gap-0.5 sm:gap-1.5 py-1.5 sm:py-2 px-2.5 sm:px-3.5 rounded-[var(--radius-sm)] text-[10px] sm:text-xs font-medium transition-colors cursor-pointer
+						{isDashboard && ui.mobileSection === 'diario'
+							? 'bg-[var(--cta-bg)] text-[var(--cta-fg)] font-semibold'
+							: 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'}"
+				>
+					<BookOpen class="w-4 h-4 flex-shrink-0" />
+					<span>Diario</span>
+				</button>
 
-			<a
-				href={resolve('/historial')}
-				class="flex items-center gap-1.5 py-2 px-3.5 sm:px-4 rounded-full text-xs font-medium transition-all
-					{isHistorial
-						? 'bg-[#10b981] text-[#030605] font-semibold shadow-[0_0_15px_rgba(16,185,129,0.3)]'
-						: 'text-[#9ca3af] hover:text-[#f3f4f6]'}"
-			>
-				<Calendar class="w-4 h-4 flex-shrink-0" />
-				<span>Calendario</span>
-			</a>
+				<a
+					href={resolve('/historial')}
+					class="flex flex-col sm:flex-row items-center gap-0.5 sm:gap-1.5 py-1.5 sm:py-2 px-2.5 sm:px-3.5 rounded-[var(--radius-sm)] text-[10px] sm:text-xs font-medium transition-colors
+						{isHistorial
+							? 'bg-[var(--cta-bg)] text-[var(--cta-fg)] font-semibold'
+							: 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'}"
+				>
+					<Calendar class="w-4 h-4 flex-shrink-0" />
+					<span>Calendario</span>
+				</a>
+
+				<a
+					href={resolve('/asignaturas')}
+					class="flex flex-col sm:flex-row items-center gap-0.5 sm:gap-1.5 py-1.5 sm:py-2 px-2.5 sm:px-3.5 rounded-[var(--radius-sm)] text-[10px] sm:text-xs font-medium transition-colors
+						{isAsignaturas
+							? 'bg-[var(--cta-bg)] text-[var(--cta-fg)] font-semibold'
+							: 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'}"
+				>
+					<GraduationCap class="w-4 h-4 flex-shrink-0" />
+					<span>Asignaturas</span>
+				</a>
+			</div>
 		</nav>
 	{/if}
 

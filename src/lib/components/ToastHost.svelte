@@ -11,16 +11,16 @@
 		{#each toast.items as item (item.id)}
 			<div
 				role={item.variant === 'error' ? 'alert' : 'status'}
-				class="pointer-events-auto animate-toast-in flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-2xl backdrop-blur-xl shadow-[0_12px_32px_rgba(0,0,0,0.75)] border text-xs
+				class="cad-corners pointer-events-auto animate-toast-in flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-[var(--radius-lg)] bg-[var(--surface-card)] backdrop-blur-xl shadow-[var(--shadow-float)] border text-xs
 					{item.variant === 'error'
-						? 'bg-[#170909]/95 border-[#ef4444]/40 text-[#fecaca]'
-						: 'bg-[#0a140f]/95 border-[#10b981]/30 text-[#f3f4f6]'}"
+						? 'border-[var(--danger-border)] text-[var(--danger)]'
+						: 'border-[var(--border-emerald)] text-[var(--text-primary)]'}"
 			>
 				<div class="flex items-center gap-2.5 min-w-0">
 					{#if item.variant === 'error'}
-						<AlertCircle class="w-4 h-4 text-[#ef4444] flex-shrink-0" />
+						<AlertCircle class="w-4 h-4 text-[var(--danger)] flex-shrink-0" />
 					{:else}
-						<CheckCircle2 class="w-4 h-4 text-[#10b981] flex-shrink-0" />
+						<CheckCircle2 class="w-4 h-4 text-[var(--primary)] flex-shrink-0" />
 					{/if}
 					<span class="truncate font-medium">{item.message}</span>
 				</div>
@@ -30,7 +30,7 @@
 						<button
 							type="button"
 							onclick={() => toast.undo(item.id)}
-							class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#10b981]/15 hover:bg-[#10b981] text-[#34d399] hover:text-[#030605] font-semibold transition-colors cursor-pointer"
+							class="inline-flex items-center gap-1 px-2.5 py-1 rounded-[var(--radius-xs)] font-mono bg-[var(--primary-subtle)] border border-[var(--border-emerald)] hover:bg-[var(--primary)] text-[var(--text-technical)] hover:text-[var(--primary-fg)] font-semibold transition-colors cursor-pointer"
 						>
 							<RotateCcw class="w-3 h-3" />
 							<span>{item.actionLabel}</span>
@@ -40,7 +40,7 @@
 					<button
 						type="button"
 						onclick={() => toast.dismiss(item.id)}
-						class="p-1 rounded-full text-[#64748b] hover:text-[#f3f4f6] hover:bg-white/[0.06] transition-colors cursor-pointer"
+						class="p-1 rounded-[var(--radius-xs)] text-[var(--text-dim)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-pill)] transition-colors cursor-pointer"
 						aria-label="Cerrar aviso"
 					>
 						<X class="w-3.5 h-3.5" />

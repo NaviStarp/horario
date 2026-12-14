@@ -5,8 +5,18 @@
 		ScheduleBlock,
 		QuickNote,
 		CalendarEvent,
-		CalendarEventType
+		CalendarEventType,
+		Subject,
+		SubjectItem
 	} from '#lib/types/database';
+	import {
+		LOCAL_SUBJECTS_KEY,
+		LOCAL_SUBJECT_ITEMS_KEY,
+		createDemoSubjectsData,
+		isMissingColumnError,
+		isMissingTableError,
+		normalizeSubjectItem
+	} from '#lib/utils/subjects';
 	import { DEFAULT_SCHEDULE_BLOCKS } from '#lib/utils/defaultBlocks';
 	import { supabase } from '#lib/supabaseClient';
 	import {
@@ -23,6 +33,7 @@
 	import DiaryEditor from '#lib/components/DiaryEditor.svelte';
 	import DayEventsCard from '#lib/components/DayEventsCard.svelte';
 	import CalendarEventModal from '#lib/components/CalendarEventModal.svelte';
+	import UpcomingMilestonesCard from '#lib/components/UpcomingMilestonesCard.svelte';
 	import { auth } from '#lib/auth.svelte';
 	import { ui } from '#lib/ui.svelte';
 	import { toast } from '#lib/toast.svelte';
@@ -42,6 +53,7 @@
 
 	type DayLogSnapshot = {
 		completed_blocks: string[];
+		custom_adjustments: Record<string, any>;
 		diary_content: string;
 		mood: string | null;
 	};
@@ -49,11 +61,14 @@
 	let viewingDate = $state(getTodayString());
 	let blocks = $state<ScheduleBlock[]>([]);
 	let completedBlockIds = $state<string[]>([]);
+	let dayCustomAdjustments = $state<Record<string, any>>({});
 	let diaryContent = $state<string>('');
 	let diaryMood = $state<string | null>(null);
 	let dayLogsCache = $state<Record<string, DayLogSnapshot>>({});
 	let notes = $state<QuickNote[]>([]);
 	let events = $state<CalendarEvent[]>([]);
+	let subjects = $state<Subject[]>([]);
+	let subjectItems = $state<SubjectItem[]>([]);
 
 	let showEventModal = $state(false);
 	let editingEvent = $state<CalendarEvent | null>(null);
@@ -83,11 +98,25 @@
 	);
 
 	let todayEvents = $derived(events.filter((e) => e.event_date === viewingDate));
+	let todaySubjectMilestonesCount = $derived(
+		subjectItems.filter(
+			(it) =>
+				(it.kind === 'task' || it.kind === 'exam') &&
+				it.due_date === viewingDate &&
+				it.status !== 'done'
+		).length
+	);
 	let pendingExamsCount = $derived(
-		todayEvents.filter((e) => e.category === 'examen' && !e.is_completed).length
+		todayEvents.filter((e) => e.category === 'examen' && !e.is_completed).length +
+			subjectItems.filter(
+				(it) => it.kind === 'exam' && it.due_date === viewingDate && it.status !== 'done'
+			).length
 	);
 	let activeNotesCount = $derived(notes.filter((n) => !n.is_archived).length);
 	let hasDiary = $derived(diaryContent.trim().length > 0 || Boolean(diaryMood));
+	let studySubjectsByBlock = $derived(
+		(dayCustomAdjustments?.study_subjects as Record<string, string>) || {}
+	);
 
 	const LOCAL_BLOCKS_KEY = 'demo_horario_blocks';
 	const LOCAL_LOGS_KEY = 'demo_horario_daily_logs';
@@ -119,6 +148,7 @@
 
 	function applyDaySnapshot(snapshot: DayLogSnapshot) {
 		completedBlockIds = snapshot.completed_blocks;
+		dayCustomAdjustments = snapshot.custom_adjustments || {};
 		diaryContent = snapshot.diary_content;
 		diaryMood = snapshot.mood;
 	}
@@ -128,27 +158,34 @@
 		isLoading = true;
 		try {
 			if (isConfigured && user) {
-				const [blocksRes, notesRes, logRes, eventsRes] = await Promise.all([
-					supabase
-						.from('schedule_blocks')
-						.select('*')
-						.order('sort_order', { ascending: true })
-						.order('start_time', { ascending: true }),
-					supabase
-						.from('quick_notes')
-						.select('*')
-						.order('created_at', { ascending: false }),
-					supabase
-						.from('daily_logs')
-						.select('*')
-						.eq('log_date', targetDate)
-						.maybeSingle(),
-					supabase
-						.from('calendar_events')
-						.select('*')
-						.order('event_date', { ascending: true })
-						.order('event_time', { ascending: true })
-				]);
+				const [blocksRes, notesRes, logRes, eventsRes, subjectsRes, subjectItemsRes] =
+					await Promise.all([
+						supabase
+							.from('schedule_blocks')
+							.select('*')
+							.order('sort_order', { ascending: true })
+							.order('start_time', { ascending: true }),
+						supabase
+							.from('quick_notes')
+							.select('*')
+							.order('created_at', { ascending: false }),
+						supabase
+							.from('daily_logs')
+							.select('*')
+							.eq('log_date', targetDate)
+							.maybeSingle(),
+						supabase
+							.from('calendar_events')
+							.select('*')
+							.order('event_date', { ascending: true })
+							.order('event_time', { ascending: true }),
+						supabase.from('subjects').select('*').order('created_at', { ascending: false }),
+						supabase
+							.from('subject_items')
+							.select('*')
+							.order('sort_order', { ascending: true })
+							.order('created_at', { ascending: true })
+					]);
 
 				if (blocksRes.error || notesRes.error || logRes.error) {
 					toast.error('Error al cargar algunos datos');
@@ -164,15 +201,34 @@
 					events = savedEvents ? JSON.parse(savedEvents) : [];
 				}
 
+				if (subjectsRes.data) {
+					subjects = subjectsRes.data as Subject[];
+				} else if (subjectsRes.error && isMissingTableError(subjectsRes.error)) {
+					subjects = JSON.parse(localStorage.getItem(LOCAL_SUBJECTS_KEY) || '[]');
+				}
+
+				if (subjectItemsRes.data) {
+					subjectItems = (subjectItemsRes.data as any[]).map(normalizeSubjectItem);
+				} else if (subjectItemsRes.error && isMissingTableError(subjectItemsRes.error)) {
+					subjectItems = (
+						JSON.parse(localStorage.getItem(LOCAL_SUBJECT_ITEMS_KEY) || '[]') as any[]
+					).map(normalizeSubjectItem);
+				}
+
 				const snapshot: DayLogSnapshot = logRes.data
 					? {
 							completed_blocks: Array.isArray(logRes.data.completed_blocks)
 								? logRes.data.completed_blocks
 								: [],
+							custom_adjustments:
+								logRes.data.custom_adjustments &&
+								typeof logRes.data.custom_adjustments === 'object'
+									? logRes.data.custom_adjustments
+									: {},
 							diary_content: logRes.data.diary_content || '',
 							mood: logRes.data.mood || null
 						}
-					: { completed_blocks: [], diary_content: '', mood: null };
+					: { completed_blocks: [], custom_adjustments: {}, diary_content: '', mood: null };
 
 				dayLogsCache[targetDate] = snapshot;
 				if (viewingDate === targetDate) {
@@ -248,15 +304,34 @@
 					localStorage.setItem(LOCAL_NOTES_KEY, JSON.stringify(notes));
 				}
 
+				const savedSubjects = localStorage.getItem(LOCAL_SUBJECTS_KEY);
+				const savedSubjectItems = localStorage.getItem(LOCAL_SUBJECT_ITEMS_KEY);
+				if (savedSubjects) {
+					subjects = JSON.parse(savedSubjects);
+					subjectItems = savedSubjectItems
+						? (JSON.parse(savedSubjectItems) as any[]).map(normalizeSubjectItem)
+						: [];
+				} else {
+					const demo = createDemoSubjectsData(targetDate);
+					subjects = demo.subjects;
+					subjectItems = demo.items;
+					localStorage.setItem(LOCAL_SUBJECTS_KEY, JSON.stringify(subjects));
+					localStorage.setItem(LOCAL_SUBJECT_ITEMS_KEY, JSON.stringify(subjectItems));
+				}
+
 				const logsMap = JSON.parse(localStorage.getItem(LOCAL_LOGS_KEY) || '{}');
 				const log = logsMap[targetDate];
 				const snapshot: DayLogSnapshot = log
 					? {
 							completed_blocks: log.completed_blocks || [],
+							custom_adjustments:
+								log.custom_adjustments && typeof log.custom_adjustments === 'object'
+									? log.custom_adjustments
+									: {},
 							diary_content: log.diary_content || '',
 							mood: log.mood || null
 						}
-					: { completed_blocks: [], diary_content: '', mood: null };
+					: { completed_blocks: [], custom_adjustments: {}, diary_content: '', mood: null };
 
 				dayLogsCache[targetDate] = snapshot;
 				if (viewingDate === targetDate) {
@@ -313,20 +388,28 @@
 				snapshot = log
 					? {
 							completed_blocks: Array.isArray(log.completed_blocks) ? log.completed_blocks : [],
+							custom_adjustments:
+								log.custom_adjustments && typeof log.custom_adjustments === 'object'
+									? log.custom_adjustments
+									: {},
 							diary_content: log.diary_content || '',
 							mood: log.mood || null
 						}
-					: { completed_blocks: [], diary_content: '', mood: null };
+					: { completed_blocks: [], custom_adjustments: {}, diary_content: '', mood: null };
 			} else {
 				const logsMap = JSON.parse(localStorage.getItem(LOCAL_LOGS_KEY) || '{}');
 				const log = logsMap[targetDate];
 				snapshot = log
 					? {
 							completed_blocks: log.completed_blocks || [],
+							custom_adjustments:
+								log.custom_adjustments && typeof log.custom_adjustments === 'object'
+									? log.custom_adjustments
+									: {},
 							diary_content: log.diary_content || '',
 							mood: log.mood || null
 						}
-					: { completed_blocks: [], diary_content: '', mood: null };
+					: { completed_blocks: [], custom_adjustments: {}, diary_content: '', mood: null };
 			}
 
 			dayLogsCache[targetDate] = snapshot;
@@ -351,6 +434,7 @@
 		completedBlockIds = updated;
 		dayLogsCache[targetDate] = {
 			completed_blocks: updated,
+			custom_adjustments: dayCustomAdjustments,
 			diary_content: diaryContent,
 			mood: diaryMood
 		};
@@ -362,6 +446,7 @@
 						user_id: user.id,
 						log_date: targetDate,
 						completed_blocks: updated,
+						custom_adjustments: dayCustomAdjustments,
 						diary_content: diaryContent,
 						mood: diaryMood,
 						updated_at: new Date().toISOString()
@@ -374,6 +459,7 @@
 				logsMap[targetDate] = {
 					...(logsMap[targetDate] || {}),
 					completed_blocks: updated,
+					custom_adjustments: dayCustomAdjustments,
 					diary_content: diaryContent,
 					mood: diaryMood,
 					updated_at: new Date().toISOString()
@@ -387,11 +473,96 @@
 			}
 			dayLogsCache[targetDate] = {
 				completed_blocks: previous,
+				custom_adjustments: dayLogsCache[targetDate]?.custom_adjustments || {},
 				diary_content: dayLogsCache[targetDate]?.diary_content || '',
 				mood: dayLogsCache[targetDate]?.mood ?? null
 			};
 			toast.error('No se pudo guardar el progreso del bloque');
 		}
+	}
+
+	async function handleSelectStudySubject(blockId: string, subjectId: string | null) {
+		const targetDate = viewingDate;
+		const previousAdjustments = { ...dayCustomAdjustments };
+		const prevStudyMap = { ...((previousAdjustments.study_subjects as Record<string, string>) || {}) };
+
+		if (subjectId) {
+			prevStudyMap[blockId] = subjectId;
+		} else {
+			delete prevStudyMap[blockId];
+		}
+
+		const nextAdjustments = {
+			...previousAdjustments,
+			study_subjects: prevStudyMap
+		};
+
+		dayCustomAdjustments = nextAdjustments;
+		dayLogsCache[targetDate] = {
+			completed_blocks: completedBlockIds,
+			custom_adjustments: nextAdjustments,
+			diary_content: diaryContent,
+			mood: diaryMood
+		};
+
+		try {
+			if (isConfigured && user) {
+				const { error } = await supabase.from('daily_logs').upsert(
+					{
+						user_id: user.id,
+						log_date: targetDate,
+						completed_blocks: completedBlockIds,
+						custom_adjustments: nextAdjustments,
+						diary_content: diaryContent,
+						mood: diaryMood,
+						updated_at: new Date().toISOString()
+					},
+					{ onConflict: 'user_id,log_date' }
+				);
+				if (error) throw error;
+			} else {
+				const logsMap = JSON.parse(localStorage.getItem(LOCAL_LOGS_KEY) || '{}');
+				logsMap[targetDate] = {
+					...(logsMap[targetDate] || {}),
+					completed_blocks: completedBlockIds,
+					custom_adjustments: nextAdjustments,
+					diary_content: diaryContent,
+					mood: diaryMood,
+					updated_at: new Date().toISOString()
+				};
+				localStorage.setItem(LOCAL_LOGS_KEY, JSON.stringify(logsMap));
+			}
+		} catch (err) {
+			console.error('Error al guardar asignatura del bloque:', err);
+			if (viewingDate === targetDate) {
+				dayCustomAdjustments = previousAdjustments;
+			}
+			toast.error('No se pudo guardar la asignatura en estudio');
+		}
+	}
+
+	async function handleToggleSubjectItem(item: SubjectItem) {
+		const nextStatus = item.status === 'done' ? 'pending' : 'done';
+		subjectItems = subjectItems.map((it) =>
+			it.id === item.id ? { ...it, status: nextStatus } : it
+		);
+
+		if (isConfigured && user) {
+			const { error } = await supabase
+				.from('subject_items')
+				.update({ status: nextStatus })
+				.eq('id', item.id);
+			if (!error) return;
+			if (!isMissingTableError(error)) {
+				subjectItems = subjectItems.map((it) =>
+					it.id === item.id ? { ...it, status: item.status } : it
+				);
+				toast.error('No se pudo actualizar el hito');
+				return;
+			}
+		}
+
+		localStorage.setItem(LOCAL_SUBJECT_ITEMS_KEY, JSON.stringify(subjectItems));
 	}
 
 	async function handleSaveBlock(blockData: Partial<ScheduleBlock>) {
@@ -498,18 +669,31 @@
 	}
 
 	// Gestión de notas rápidas
-	async function handleAddNote(content: string) {
+	async function handleAddNote(content: string, subjectId?: string | null) {
 		if (isConfigured && user) {
-			const { data: newNote, error } = await supabase
+			const payload: Record<string, any> = {
+				user_id: user.id,
+				content,
+				is_pinned: false,
+				is_archived: false
+			};
+			if (subjectId) {
+				payload.subject_id = subjectId;
+			}
+
+			let { data: newNote, error } = await supabase
 				.from('quick_notes')
-				.insert({
-					user_id: user.id,
-					content,
-					is_pinned: false,
-					is_archived: false
-				})
+				.insert(payload)
 				.select()
 				.single();
+
+			if (error && isMissingColumnError(error) && subjectId) {
+				delete payload.subject_id;
+				const retry = await supabase.from('quick_notes').insert(payload).select().single();
+				newNote = retry.data;
+				error = retry.error;
+			}
+
 			if (error || !newNote) {
 				toast.error('No se pudo guardar la nota');
 				return;
@@ -522,6 +706,7 @@
 				content,
 				is_pinned: false,
 				is_archived: false,
+				subject_id: subjectId ?? null,
 				created_at: new Date().toISOString()
 			};
 			notes = [newNote, ...notes];
@@ -619,9 +804,13 @@
 		const blocksForDay =
 			dayLogsCache[targetDate]?.completed_blocks ??
 			(targetDate === viewingDate ? completedBlockIds : []);
+		const adjustmentsForDay =
+			dayLogsCache[targetDate]?.custom_adjustments ??
+			(targetDate === viewingDate ? dayCustomAdjustments : {});
 
 		dayLogsCache[targetDate] = {
 			completed_blocks: blocksForDay,
+			custom_adjustments: adjustmentsForDay,
 			diary_content: content,
 			mood
 		};
@@ -637,6 +826,7 @@
 					user_id: user.id,
 					log_date: targetDate,
 					completed_blocks: blocksForDay,
+					custom_adjustments: adjustmentsForDay,
 					diary_content: content,
 					mood: mood,
 					updated_at: new Date().toISOString()
@@ -651,6 +841,7 @@
 			logsMap[targetDate] = {
 				...(logsMap[targetDate] || {}),
 				completed_blocks: blocksForDay,
+				custom_adjustments: adjustmentsForDay,
 				diary_content: content,
 				mood: mood,
 				updated_at: new Date().toISOString()
@@ -701,17 +892,29 @@
 	async function handleSaveEvent(eventData: Partial<CalendarEvent>) {
 		if (isConfigured && user) {
 			if (eventData.id) {
-				const { error } = await supabase
+				const updatePayload: Record<string, any> = {
+					title: eventData.title,
+					category: eventData.category,
+					event_date: eventData.event_date,
+					event_time: eventData.event_time,
+					description: eventData.description,
+					is_completed: eventData.is_completed,
+					subject_id: eventData.subject_id ?? null
+				};
+
+				let { error } = await supabase
 					.from('calendar_events')
-					.update({
-						title: eventData.title,
-						category: eventData.category,
-						event_date: eventData.event_date,
-						event_time: eventData.event_time,
-						description: eventData.description,
-						is_completed: eventData.is_completed
-					})
+					.update(updatePayload)
 					.eq('id', eventData.id);
+
+				if (error && isMissingColumnError(error)) {
+					delete updatePayload.subject_id;
+					const retry = await supabase
+						.from('calendar_events')
+						.update(updatePayload)
+						.eq('id', eventData.id);
+					error = retry.error;
+				}
 
 				if (!error) {
 					events = events.map((e) =>
@@ -720,19 +923,35 @@
 					return;
 				}
 			} else {
-				const { data: newEv, error } = await supabase
+				const insertPayload: Record<string, any> = {
+					user_id: user.id,
+					title: eventData.title,
+					category: eventData.category,
+					event_date: eventData.event_date,
+					event_time: eventData.event_time,
+					description: eventData.description,
+					is_completed: eventData.is_completed || false
+				};
+				if (eventData.subject_id) {
+					insertPayload.subject_id = eventData.subject_id;
+				}
+
+				let { data: newEv, error } = await supabase
 					.from('calendar_events')
-					.insert({
-						user_id: user.id,
-						title: eventData.title,
-						category: eventData.category,
-						event_date: eventData.event_date,
-						event_time: eventData.event_time,
-						description: eventData.description,
-						is_completed: eventData.is_completed || false
-					})
+					.insert(insertPayload)
 					.select()
 					.single();
+
+				if (error && isMissingColumnError(error) && insertPayload.subject_id) {
+					delete insertPayload.subject_id;
+					const retry = await supabase
+						.from('calendar_events')
+						.insert(insertPayload)
+						.select()
+						.single();
+					newEv = retry.data;
+					error = retry.error;
+				}
 
 				if (!error && newEv) {
 					events = [...events, newEv as CalendarEvent];
@@ -758,6 +977,7 @@
 				event_date: eventData.event_date || viewingDate,
 				event_time: eventData.event_time || null,
 				description: eventData.description || '',
+				subject_id: eventData.subject_id ?? null,
 				is_completed: false,
 				created_at: new Date().toISOString()
 			};
@@ -850,10 +1070,10 @@
 <svelte:window onkeydown={handleGlobalKeydown} />
 
 <div class="space-y-6 pb-8">
-	<!-- Cabecera del Día (en móvil se oculta en Notas para captura inmediata, visible en Hoy y Diario) -->
-	<section class="{ui.mobileSection === 'notas' ? 'hidden lg:flex' : 'flex'} flex-col sm:flex-row sm:items-center justify-between gap-4 px-1">
-		<div class="flex items-center gap-3">
-			<div class="relative">
+	<!-- Cabecera abierta del Día (en móvil se oculta en Notas para captura inmediata, visible en Hoy y Diario) -->
+	<section class="{ui.mobileSection === 'notas' ? 'hidden lg:flex' : 'flex'} flex-col sm:flex-row sm:items-end justify-between gap-4">
+		<div class="flex items-start gap-3">
+			<div class="relative mt-1">
 				<input
 					type="date"
 					value={viewingDate}
@@ -863,38 +1083,45 @@
 				/>
 				<label
 					for="native-date-picker"
-					class="w-10 h-10 rounded-full bg-white/[0.04] border border-white/[0.08] text-[#9ca3af] hover:text-[#34d399] hover:border-[#10b981]/40 cursor-pointer flex items-center justify-center transition-all"
+					class="w-9 h-9 rounded-[var(--radius-sm)] bg-[var(--surface-pill)] border border-[var(--border)] text-[var(--text-muted)] hover:text-[var(--text-technical)] hover:border-[var(--border-emerald)] cursor-pointer flex items-center justify-center transition-colors"
 					title="Elegir fecha"
 				>
 					<CalendarIcon class="w-4 h-4" />
 				</label>
 			</div>
 
-			<div>
-				<div class="flex items-center gap-2.5 flex-wrap">
-					<h1 class="text-xl sm:text-2xl font-bold text-[#f3f4f6] tracking-tight capitalize">
-						{formatDisplayDate(viewingDate)}
-					</h1>
+			<div class="space-y-1">
+				<div class="flex items-center gap-2 flex-wrap">
+					<span class="font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--text-dim)] tabular-nums">
+						PANEL DIARIO // {viewingDate}
+					</span>
 					{#if isToday(viewingDate)}
-						<span class="px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-[#10b981]/15 text-[#34d399]">
-							Hoy
+						<span class="badge-live">
+							<span class="badge-live__dot"></span>
+							HOY
 						</span>
 					{/if}
 					{#if diaryMood}
-						<span class="text-base" title="Estado de ánimo">{diaryMood}</span>
+						<span class="text-sm leading-none" title="Estado de ánimo">{diaryMood}</span>
 					{/if}
 					{#if isSwitchingDay}
-						<Loader2 class="w-4 h-4 text-[#10b981] animate-spin" />
+						<Loader2 class="w-3.5 h-3.5 text-[var(--primary)] animate-spin" />
 					{/if}
 				</div>
-				{#if todayBlocksCount > 0 || todayEvents.length > 0}
-					<div class="flex items-center gap-3 text-xs text-[#64748b] mt-0.5">
+
+				<h1 class="text-2xl sm:text-[1.7rem] font-semibold text-[var(--text-primary)] tracking-[-0.025em] leading-tight capitalize">
+					{formatDisplayDate(viewingDate)}
+				</h1>
+
+				{#if todayBlocksCount > 0 || todayEvents.length > 0 || todaySubjectMilestonesCount > 0}
+					<div class="flex flex-wrap items-center gap-3 font-mono tabular-nums text-[11px] text-[var(--text-dim)]">
 						{#if todayBlocksCount > 0}
-							<span>{todayCompletedCount} de {todayBlocksCount} bloques ({todayBlocksPercent}%)</span>
+							<span>{todayCompletedCount}/{todayBlocksCount} BLOQUES ({todayBlocksPercent}%)</span>
 						{/if}
-						{#if todayEvents.length > 0}
-							<span class="{pendingExamsCount > 0 ? 'text-[#ef4444] font-medium' : ''}">
-								· {todayEvents.length} {todayEvents.length === 1 ? 'evento' : 'eventos'}
+						{#if todayEvents.length + todaySubjectMilestonesCount > 0}
+							{@const totalTodayAgenda = todayEvents.length + todaySubjectMilestonesCount}
+							<span class="{pendingExamsCount > 0 ? 'text-[var(--danger)] font-medium' : ''}">
+								· {totalTodayAgenda} {totalTodayAgenda === 1 ? 'EVENTO' : 'EVENTOS'}
 							</span>
 						{/if}
 					</div>
@@ -903,11 +1130,11 @@
 		</div>
 
 		<!-- Selector Ayer / Hoy / Mañana -->
-		<div class="flex items-center gap-1.5 self-start sm:self-center p-1 rounded-full bg-white/[0.03] border border-white/[0.06] text-xs">
+		<div class="flex items-center gap-1 self-start sm:self-end p-0.5 rounded-[var(--radius-sm)] bg-[var(--surface-pill)] border border-[var(--border)] text-xs">
 			<button
 				type="button"
 				onclick={() => switchDate(shiftDate(viewingDate, -1))}
-				class="inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-[#9ca3af] hover:text-[#f3f4f6] hover:bg-white/[0.05] transition-all cursor-pointer font-medium"
+				class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-[var(--radius-xs)] text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-hover)] transition-colors cursor-pointer font-medium"
 				title="Día anterior (←)"
 			>
 				<ChevronLeft class="w-3.5 h-3.5" />
@@ -918,10 +1145,10 @@
 				<button
 					type="button"
 					onclick={() => switchDate(getTodayString())}
-					class="inline-flex items-center gap-1 px-3 py-1.5 rounded-full font-semibold bg-[#10b981] text-[#030605] hover:bg-[#34d399] transition-all cursor-pointer"
+					class="btn-cta inline-flex items-center gap-1 px-3 py-1.5 text-xs cursor-pointer"
 					title="Volver a hoy (T)"
 				>
-					<RotateCcw class="w-3 h-3 stroke-[2.8]" />
+					<RotateCcw class="w-3 h-3 stroke-[2.5]" />
 					<span>Hoy</span>
 				</button>
 			{/if}
@@ -929,7 +1156,7 @@
 			<button
 				type="button"
 				onclick={() => switchDate(shiftDate(viewingDate, 1))}
-				class="inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-[#9ca3af] hover:text-[#f3f4f6] hover:bg-white/[0.05] transition-all cursor-pointer font-medium"
+				class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-[var(--radius-xs)] text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-hover)] transition-colors cursor-pointer font-medium"
 				title="Día siguiente (→)"
 			>
 				<span>Mañana</span>
@@ -941,46 +1168,57 @@
 	<!-- Vista Principal en 2 Zonas (Escritorio) o Sección Activa (Móvil) -->
 	{#if isLoading}
 		<div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start animate-pulse">
-			<div class="lg:col-span-7 space-y-5">
-				<div class="glass-panel p-6 h-28"></div>
-				<div class="glass-panel p-6 h-24"></div>
-				<div class="glass-panel p-6 space-y-3">
-					<div class="h-5 w-24 bg-white/[0.06] rounded-full"></div>
-					<div class="h-[3px] w-full bg-white/[0.05] rounded-full"></div>
+			<div class="lg:col-span-7 space-y-6">
+				<div class="blueprint-frame bg-[var(--surface-card)] p-[var(--cell-pad)] h-28">
+					<span class="grid-crosshair grid-crosshair--tl" aria-hidden="true"></span>
+					<span class="grid-crosshair grid-crosshair--tr" aria-hidden="true"></span>
+					<span class="grid-crosshair grid-crosshair--bl" aria-hidden="true"></span>
+					<span class="grid-crosshair grid-crosshair--br" aria-hidden="true"></span>
+				</div>
+				<div class="blueprint-frame bg-[var(--surface-card)] p-[var(--cell-pad)] h-24"></div>
+				<div class="blueprint-frame bg-[var(--surface-card)] p-[var(--cell-pad)] space-y-3">
+					<div class="h-4 w-24 bg-[var(--surface-pill)] rounded-[var(--radius-xs)]"></div>
+					<div class="h-[2px] w-full bg-[var(--border)]"></div>
 					{#each [1, 2, 3, 4] as _}
 						<div class="flex items-center gap-3 pt-2">
-							<div class="w-10 h-4 bg-white/[0.04] rounded"></div>
-							<div class="w-5 h-5 rounded-full bg-white/[0.06]"></div>
-							<div class="flex-1 h-10 bg-white/[0.03] rounded-xl"></div>
+							<div class="w-10 h-4 bg-[var(--surface-pill)] rounded-[var(--radius-xs)]"></div>
+							<div class="w-4 h-4 rounded-full bg-[var(--surface-pill)]"></div>
+							<div class="flex-1 h-9 bg-[var(--surface-pill)] rounded-[var(--radius-sm)]"></div>
 						</div>
 					{/each}
 				</div>
 			</div>
 
 			<div class="hidden lg:block lg:col-span-5">
-				<div class="glass-panel p-6 space-y-4">
-					<div class="h-9 w-full bg-white/[0.04] rounded-full"></div>
-					<div class="h-64 w-full bg-white/[0.02] rounded-xl"></div>
+				<div class="blueprint-frame bg-[var(--surface-card)] p-[var(--cell-pad)] space-y-4">
+					<div class="h-9 w-full bg-[var(--surface-pill)] rounded-[var(--radius-sm)]"></div>
+					<div class="h-64 w-full bg-[var(--surface)] rounded-[var(--radius-sm)]"></div>
 				</div>
 			</div>
 		</div>
 	{:else}
 		<div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
 			<!-- ZONA IZQUIERDA (Protagonista): En curso + Agenda + Horario -->
-			<div class="lg:col-span-7 space-y-5 {ui.mobileSection === 'hoy' ? 'block' : 'hidden lg:block'}">
+			<div class="lg:col-span-7 space-y-6 {ui.mobileSection === 'hoy' ? 'block' : 'hidden lg:block'}">
 				<NowSpotlight
 					{blocks}
 					{completedBlockIds}
 					{events}
+					{subjects}
+					{studySubjectsByBlock}
 					{viewingDate}
 					onToggleComplete={handleToggleComplete}
+					onSelectStudySubject={handleSelectStudySubject}
 				/>
 
 				<DayEventsCard
 					{events}
+					{subjects}
+					{subjectItems}
 					{viewingDate}
 					onOpenAddModal={handleOpenAddEventModal}
 					onToggleComplete={handleToggleCompleteEvent}
+					onToggleSubjectItem={handleToggleSubjectItem}
 					onEditEvent={handleEditEvent}
 					onDeleteEvent={handleDeleteEvent}
 				/>
@@ -994,25 +1232,38 @@
 					onDeleteBlock={handleDeleteBlock}
 					onLoadTemplate={handleLoadTemplate}
 				/>
+
+				<div class="lg:hidden">
+					<UpcomingMilestonesCard
+						{subjects}
+						{subjectItems}
+						onToggleItemStatus={handleToggleSubjectItem}
+					/>
+				</div>
 			</div>
 
-			<!-- ZONA DERECHA (Escritorio): Panel unificado con pestañas Notas / Diario -->
-			<div class="hidden lg:block lg:col-span-5 lg:sticky lg:top-20">
-				<div class="glass-panel p-5 sm:p-6">
-					<!-- Pestañas del panel lateral -->
-					<div class="flex items-center gap-1 p-1 mb-5 rounded-full bg-white/[0.03] border border-white/[0.06] text-xs">
+			<!-- ZONA DERECHA (Escritorio): Panel unificado con pestañas Notas / Diario + Próximos hitos -->
+			<div class="hidden lg:block lg:col-span-5 lg:sticky lg:top-[76px] space-y-6">
+				<div class="blueprint-frame bg-[var(--surface-card)]">
+					<span class="grid-crosshair grid-crosshair--tl" aria-hidden="true"></span>
+					<span class="grid-crosshair grid-crosshair--tr" aria-hidden="true"></span>
+					<span class="grid-crosshair grid-crosshair--bl" aria-hidden="true"></span>
+					<span class="grid-crosshair grid-crosshair--br" aria-hidden="true"></span>
+
+					<!-- Pestañas estructurales del panel lateral -->
+					<div class="grid grid-cols-2 border-b border-[var(--border)] bg-[var(--surface)] text-xs">
 						<button
 							type="button"
 							onclick={() => ui.setRightTab('notas')}
-							class="flex-1 inline-flex items-center justify-center gap-2 py-2 px-4 rounded-full font-medium transition-all cursor-pointer
+							class="inline-flex items-center justify-center gap-2 py-3 px-4 font-medium transition-colors cursor-pointer border-b-2 -mb-px
 								{ui.rightTab === 'notas'
-									? 'bg-[#10b981]/15 text-[#34d399] font-semibold'
-									: 'text-[#9ca3af] hover:text-[#f3f4f6]'}"
+									? 'bg-[var(--surface-card)] text-[var(--text-primary)] border-[var(--primary)] font-semibold'
+									: 'text-[var(--text-muted)] hover:text-[var(--text-primary)] border-transparent'}"
 						>
-							<StickyNote class="w-3.5 h-3.5" />
+							<StickyNote class="w-3.5 h-3.5 {ui.rightTab === 'notas' ? 'text-[var(--text-technical)]' : ''}" />
 							<span>Notas rápidas</span>
 							{#if activeNotesCount > 0}
-								<span class="px-1.5 py-0.2 rounded-full text-[10px] font-mono bg-white/[0.06] text-[#d1d5db]">
+								<span class="pill !py-0 !px-1.5 !text-[10px]">
 									{activeNotesCount}
 								</span>
 							{/if}
@@ -1021,42 +1272,51 @@
 						<button
 							type="button"
 							onclick={() => ui.setRightTab('diario')}
-							class="flex-1 inline-flex items-center justify-center gap-2 py-2 px-4 rounded-full font-medium transition-all cursor-pointer
+							class="inline-flex items-center justify-center gap-2 py-3 px-4 font-medium transition-colors cursor-pointer border-b-2 -mb-px border-l border-l-[var(--border)]
 								{ui.rightTab === 'diario'
-									? 'bg-[#10b981]/15 text-[#34d399] font-semibold'
-									: 'text-[#9ca3af] hover:text-[#f3f4f6]'}"
+									? 'bg-[var(--surface-card)] text-[var(--text-primary)] border-b-[var(--primary)] font-semibold'
+									: 'text-[var(--text-muted)] hover:text-[var(--text-primary)] border-b-transparent'}"
 						>
-							<BookOpen class="w-3.5 h-3.5" />
+							<BookOpen class="w-3.5 h-3.5 {ui.rightTab === 'diario' ? 'text-[var(--text-technical)]' : ''}" />
 							<span>Diario</span>
 							{#if diaryMood}
 								<span class="text-xs">{diaryMood}</span>
 							{:else if hasDiary}
-								<span class="w-1.5 h-1.5 rounded-full bg-[#10b981]"></span>
+								<span class="w-1.5 h-1.5 rounded-full bg-[var(--primary)]"></span>
 							{/if}
 						</button>
 					</div>
 
-					{#if ui.rightTab === 'notas'}
-						<QuickNotes
-							embedded={true}
-							{notes}
-							onAddNote={handleAddNote}
-							onEditNote={handleEditNote}
-							onConvertToEvent={handleConvertNoteToEvent}
-							onTogglePin={handleTogglePin}
-							onToggleArchive={handleToggleArchive}
-							onDeleteNote={handleDeleteNote}
-						/>
-					{:else}
-						<DiaryEditor
-							embedded={true}
-							{diaryContent}
-							mood={diaryMood}
-							{viewingDate}
-							onSaveDiary={handleSaveDiary}
-						/>
-					{/if}
+					<div class="p-[var(--cell-pad)]">
+						{#if ui.rightTab === 'notas'}
+							<QuickNotes
+								embedded={true}
+								{notes}
+								{subjects}
+								onAddNote={handleAddNote}
+								onEditNote={handleEditNote}
+								onConvertToEvent={handleConvertNoteToEvent}
+								onTogglePin={handleTogglePin}
+								onToggleArchive={handleToggleArchive}
+								onDeleteNote={handleDeleteNote}
+							/>
+						{:else}
+							<DiaryEditor
+								embedded={true}
+								{diaryContent}
+								mood={diaryMood}
+								{viewingDate}
+								onSaveDiary={handleSaveDiary}
+							/>
+						{/if}
+					</div>
 				</div>
+
+				<UpcomingMilestonesCard
+					{subjects}
+					{subjectItems}
+					onToggleItemStatus={handleToggleSubjectItem}
+				/>
 			</div>
 
 			<!-- VISTAS DEDICADAS EN MÓVIL (controladas desde el dock inferior) -->
@@ -1064,6 +1324,7 @@
 				<div class="lg:hidden">
 					<QuickNotes
 						{notes}
+						{subjects}
 						onAddNote={handleAddNote}
 						onEditNote={handleEditNote}
 						onConvertToEvent={handleConvertNoteToEvent}
@@ -1093,6 +1354,7 @@
 	initialTitle={modalInitialTitle}
 	initialCategory={modalInitialCategory}
 	{editingEvent}
+	{subjects}
 	onSave={handleSaveEvent}
 	onClose={() => {
 		showEventModal = false;

@@ -26,6 +26,7 @@ export type QuickNote = {
 	content: string;
 	is_pinned: boolean;
 	is_archived: boolean;
+	subject_id?: string | null;
 	created_at: string;
 };
 
@@ -42,42 +43,42 @@ export const CATEGORIES: Record<string, CategoryMeta> = {
 	rutina: {
 		id: 'rutina',
 		label: 'Rutina',
-		bgClass: 'bg-[#10b981]/10',
-		textClass: 'text-[#10b981]',
-		borderClass: 'border-[#10b981]/30',
-		dotClass: 'bg-[#10b981]'
+		bgClass: 'bg-[var(--primary-subtle)]',
+		textClass: 'text-[var(--text-technical)]',
+		borderClass: 'border-[var(--border-emerald)]',
+		dotClass: 'bg-[var(--primary)]'
 	},
 	estudio: {
 		id: 'estudio',
 		label: 'Estudio',
-		bgClass: 'bg-[#38bdf8]/10',
-		textClass: 'text-[#38bdf8]',
-		borderClass: 'border-[#38bdf8]/30',
-		dotClass: 'bg-[#38bdf8]'
+		bgClass: 'bg-[var(--info-subtle)]',
+		textClass: 'text-[var(--info)]',
+		borderClass: 'border-[var(--info-border)]',
+		dotClass: 'bg-[var(--info)]'
 	},
 	trabajo: {
 		id: 'trabajo',
 		label: 'Trabajo',
-		bgClass: 'bg-[#f59e0b]/10',
-		textClass: 'text-[#f59e0b]',
-		borderClass: 'border-[#f59e0b]/30',
-		dotClass: 'bg-[#f59e0b]'
+		bgClass: 'bg-[var(--warning-subtle)]',
+		textClass: 'text-[var(--warning)]',
+		borderClass: 'border-[var(--warning-border)]',
+		dotClass: 'bg-[var(--warning)]'
 	},
 	entreno: {
 		id: 'entreno',
 		label: 'Entrenamiento',
-		bgClass: 'bg-[#ef4444]/10',
-		textClass: 'text-[#ef4444]',
-		borderClass: 'border-[#ef4444]/30',
-		dotClass: 'bg-[#ef4444]'
+		bgClass: 'bg-[var(--danger-subtle)]',
+		textClass: 'text-[var(--danger)]',
+		borderClass: 'border-[var(--danger-border)]',
+		dotClass: 'bg-[var(--danger)]'
 	},
 	ocio: {
 		id: 'ocio',
 		label: 'Ocio',
-		bgClass: 'bg-[#a78bfa]/10',
-		textClass: 'text-[#a78bfa]',
-		borderClass: 'border-[#a78bfa]/30',
-		dotClass: 'bg-[#a78bfa]'
+		bgClass: 'bg-[var(--surface-pill)]',
+		textClass: 'text-[var(--text-muted)]',
+		borderClass: 'border-[var(--border-hover)]',
+		dotClass: 'bg-[var(--text-muted)]'
 	}
 };
 
@@ -92,6 +93,37 @@ export type CalendarEvent = {
 	category: CalendarEventType | string;
 	description?: string;
 	is_completed: boolean;
+	subject_id?: string | null;
+	created_at?: string;
+};
+
+export type Subject = {
+	id: string;
+	user_id: string;
+	name: string;
+	short_name: string;
+	color: string;
+	classroom?: string | null;
+	professor?: string | null;
+	semester?: string | null;
+	is_archived: boolean;
+	created_at?: string;
+};
+
+export type SubjectItemKind = 'topic' | 'task' | 'exam';
+export type SubjectItemStatus = 'pending' | 'in_progress' | 'done';
+
+export type SubjectItem = {
+	id: string;
+	user_id: string;
+	subject_id: string;
+	kind: SubjectItemKind;
+	title: string;
+	status: SubjectItemStatus;
+	due_date?: string | null; // 'YYYY-MM-DD'
+	weight?: number | null; // 0..100
+	grade?: number | null; // 0..10
+	sort_order: number;
 	created_at?: string;
 };
 
@@ -110,41 +142,41 @@ export const EVENT_CATEGORIES: Record<CalendarEventType, EventCategoryMeta> = {
 	examen: {
 		id: 'examen',
 		label: 'Examen / Prueba',
-		badgeClass: 'bg-[#ef4444]/15 text-[#ef4444] border-[#ef4444]/30',
-		borderClass: 'border-[#ef4444]/35',
-		textClass: 'text-[#ef4444]',
-		bgClass: 'bg-[#ef4444]/10',
-		dotClass: 'bg-[#ef4444]',
+		badgeClass: 'bg-[var(--danger-subtle)] text-[var(--danger)] border-[var(--danger-border)]',
+		borderClass: 'border-[var(--danger-border)]',
+		textClass: 'text-[var(--danger)]',
+		bgClass: 'bg-[var(--danger-subtle)]',
+		dotClass: 'bg-[var(--danger)]',
 		iconName: 'GraduationCap'
 	},
 	tarea: {
 		id: 'tarea',
 		label: 'Tarea / Entrega',
-		badgeClass: 'bg-[#38bdf8]/15 text-[#38bdf8] border-[#38bdf8]/30',
-		borderClass: 'border-[#38bdf8]/35',
-		textClass: 'text-[#38bdf8]',
-		bgClass: 'bg-[#38bdf8]/10',
-		dotClass: 'bg-[#38bdf8]',
+		badgeClass: 'bg-[var(--info-subtle)] text-[var(--info)] border-[var(--info-border)]',
+		borderClass: 'border-[var(--info-border)]',
+		textClass: 'text-[var(--info)]',
+		bgClass: 'bg-[var(--info-subtle)]',
+		dotClass: 'bg-[var(--info)]',
 		iconName: 'CheckSquare'
 	},
 	recordatorio: {
 		id: 'recordatorio',
 		label: 'Recordatorio',
-		badgeClass: 'bg-[#f59e0b]/15 text-[#f59e0b] border-[#f59e0b]/30',
-		borderClass: 'border-[#f59e0b]/35',
-		textClass: 'text-[#f59e0b]',
-		bgClass: 'bg-[#f59e0b]/10',
-		dotClass: 'bg-[#f59e0b]',
+		badgeClass: 'bg-[var(--warning-subtle)] text-[var(--warning)] border-[var(--warning-border)]',
+		borderClass: 'border-[var(--warning-border)]',
+		textClass: 'text-[var(--warning)]',
+		bgClass: 'bg-[var(--warning-subtle)]',
+		dotClass: 'bg-[var(--warning)]',
 		iconName: 'Bell'
 	},
 	evento: {
 		id: 'evento',
 		label: 'Evento / Cita',
-		badgeClass: 'bg-[#a78bfa]/15 text-[#a78bfa] border-[#a78bfa]/30',
-		borderClass: 'border-[#a78bfa]/35',
-		textClass: 'text-[#a78bfa]',
-		bgClass: 'bg-[#a78bfa]/10',
-		dotClass: 'bg-[#a78bfa]',
+		badgeClass: 'bg-[var(--primary-subtle)] text-[var(--text-technical)] border-[var(--border-emerald)]',
+		borderClass: 'border-[var(--border-emerald)]',
+		textClass: 'text-[var(--text-technical)]',
+		bgClass: 'bg-[var(--primary-subtle)]',
+		dotClass: 'bg-[var(--primary)]',
 		iconName: 'Calendar'
 	}
 };

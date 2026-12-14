@@ -67,88 +67,98 @@
 
 <div class="min-h-[80vh] flex items-center justify-center p-4">
 	<div class="w-full max-w-sm">
-		<div class="glass-panel p-7 sm:p-8 shadow-[0_24px_60px_rgba(0,0,0,0.75)] transition-all">
-			<div class="text-center mb-7">
-				<div class="inline-flex p-3 rounded-2xl bg-[#10b981]/10 text-[#34d399] mb-3">
-					<Lock class="w-5 h-5" />
+		<div class="blueprint-frame border-[var(--border-emerald)] bg-[var(--surface-card)]">
+			<span class="grid-crosshair grid-crosshair--emerald grid-crosshair--tl" aria-hidden="true"></span>
+			<span class="grid-crosshair grid-crosshair--emerald grid-crosshair--tr" aria-hidden="true"></span>
+			<span class="grid-crosshair grid-crosshair--emerald grid-crosshair--bl" aria-hidden="true"></span>
+			<span class="grid-crosshair grid-crosshair--emerald grid-crosshair--br" aria-hidden="true"></span>
+
+			<div class="cell-tech-grid cell-ambient-emerald p-7 sm:p-8">
+				<div class="text-center mb-7">
+					<div class="inline-flex p-2.5 rounded-[var(--radius-sm)] bg-[var(--primary-subtle)] border border-[var(--border-emerald)] text-[var(--text-technical)] mb-3">
+						<Lock class="w-4 h-4" />
+					</div>
+					<span class="block font-mono text-[10px] uppercase tracking-[0.08em] text-[var(--text-dim)] mb-1">
+						ACCESO // HORARIO
+					</span>
+					<h1 class="text-xl font-semibold tracking-[-0.025em] text-[var(--text-primary)]">
+						Iniciar sesión
+					</h1>
+					<p class="text-xs text-[var(--text-muted)] mt-1">
+						Accede a tu espacio diario
+					</p>
 				</div>
-				<h1 class="text-xl font-bold tracking-tight text-[#f3f4f6]">
-					Iniciar sesión
-				</h1>
-				<p class="text-xs text-[#64748b] mt-1">
-					Accede a tu espacio diario
-				</p>
+
+				{#if errorMessage}
+					<div class="mb-5 p-3 rounded-[var(--radius-sm)] bg-[var(--danger-subtle)] border border-[var(--danger-border)] flex items-start gap-2.5 text-xs text-[var(--danger)]">
+						<AlertCircle class="w-4 h-4 flex-shrink-0 mt-0.5" />
+						<span>{errorMessage}</span>
+					</div>
+				{/if}
+
+				<form onsubmit={(e) => { e.preventDefault(); handleLogin(); }} class="space-y-4 text-xs">
+					<div>
+						<label for="email" class="block font-mono text-[11px] text-[var(--text-muted)] mb-1.5 font-medium">
+							Correo electrónico
+						</label>
+						<div class="relative">
+							<div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-[var(--text-dim)]">
+								<Mail class="w-3.5 h-3.5" />
+							</div>
+							<input
+								id="email"
+								type="email"
+								bind:value={email}
+								required
+								autocomplete="email"
+								placeholder="tu@correo.com"
+								class="input-blueprint w-full pl-9 pr-3.5 py-2 text-xs"
+							/>
+						</div>
+					</div>
+
+					<div>
+						<label for="password" class="block font-mono text-[11px] text-[var(--text-muted)] mb-1.5 font-medium">
+							Contraseña
+						</label>
+						<div class="relative">
+							<div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-[var(--text-dim)]">
+								<Key class="w-3.5 h-3.5" />
+							</div>
+							<input
+								id="password"
+								type="password"
+								bind:value={password}
+								required
+								autocomplete="current-password"
+								placeholder="••••••••••••"
+								class="input-blueprint w-full pl-9 pr-3.5 py-2 text-xs"
+							/>
+						</div>
+					</div>
+
+					<button
+						type="submit"
+						disabled={isLoading}
+						class="btn-cta w-full mt-2 py-2.5 px-4 text-xs disabled:opacity-50 flex items-center justify-center gap-2 cursor-pointer"
+					>
+						{#if isLoading}
+							<span class="w-3.5 h-3.5 border-2 border-[var(--cta-fg)]/30 border-t-[var(--cta-fg)] rounded-full animate-spin"></span>
+							<span>Entrando...</span>
+						{:else}
+							<span>Entrar</span>
+							<ArrowRight class="w-3.5 h-3.5" />
+						{/if}
+					</button>
+				</form>
 			</div>
-
-			{#if errorMessage}
-				<div class="mb-5 p-3 rounded-xl bg-[#ef4444]/10 border border-[#ef4444]/30 flex items-start gap-2.5 text-xs text-[#ef4444]">
-					<AlertCircle class="w-4 h-4 flex-shrink-0 mt-0.5" />
-					<span>{errorMessage}</span>
-				</div>
-			{/if}
-
-			<form onsubmit={(e) => { e.preventDefault(); handleLogin(); }} class="space-y-4 text-xs">
-				<div>
-					<label for="email" class="block text-[#9ca3af] mb-1.5 font-medium">
-						Correo electrónico
-					</label>
-					<div class="relative">
-						<div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-[#64748b]">
-							<Mail class="w-4 h-4" />
-						</div>
-						<input
-							id="email"
-							type="email"
-							bind:value={email}
-							required
-							autocomplete="email"
-							placeholder="tu@correo.com"
-							class="w-full pl-10 pr-3.5 py-2.5 bg-white/[0.03] border border-white/[0.08] focus:border-[#10b981] rounded-xl text-[#f3f4f6] placeholder-[#64748b] focus:outline-none transition-all"
-						/>
-					</div>
-				</div>
-
-				<div>
-					<label for="password" class="block text-[#9ca3af] mb-1.5 font-medium">
-						Contraseña
-					</label>
-					<div class="relative">
-						<div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-[#64748b]">
-							<Key class="w-4 h-4" />
-						</div>
-						<input
-							id="password"
-							type="password"
-							bind:value={password}
-							required
-							autocomplete="current-password"
-							placeholder="••••••••••••"
-							class="w-full pl-10 pr-3.5 py-2.5 bg-white/[0.03] border border-white/[0.08] focus:border-[#10b981] rounded-xl text-[#f3f4f6] placeholder-[#64748b] focus:outline-none transition-all"
-						/>
-					</div>
-				</div>
-
-				<button
-					type="submit"
-					disabled={isLoading}
-					class="w-full mt-2 py-2.5 px-4 rounded-full font-semibold text-xs text-[#030605] bg-[#10b981] hover:bg-[#34d399] disabled:opacity-50 transition-all flex items-center justify-center gap-2 cursor-pointer"
-				>
-					{#if isLoading}
-						<span class="w-3.5 h-3.5 border-2 border-[#030605]/30 border-t-[#030605] rounded-full animate-spin"></span>
-						<span>Entrando...</span>
-					{:else}
-						<span>Entrar</span>
-						<ArrowRight class="w-3.5 h-3.5" />
-					{/if}
-				</button>
-			</form>
 		</div>
 
 		<div class="mt-4 text-center">
 			<button
 				type="button"
 				onclick={handleDemoAccess}
-				class="text-xs text-[#64748b] hover:text-[#34d399] transition-colors cursor-pointer"
+				class="font-mono text-xs text-[var(--text-dim)] hover:text-[var(--text-technical)] transition-colors cursor-pointer"
 			>
 				Probar en modo local
 			</button>

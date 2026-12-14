@@ -1,125 +1,550 @@
 @import 'tailwindcss';
 
 @theme {
-	--color-background: #030605;
+	--color-background: #0a0a0a;
 	--color-background-pure: #000000;
-
-	--color-surface: #080e0b;
-	--color-surface-pill: #0d1612;
-	--color-surface-elevated: #111d17;
-	--color-surface-card: #0a110e;
-	--color-overlay: #13201a;
-
+	--color-background-light: #ffffff;
+	--color-surface: #0f0f0f;
+	--color-surface-card: #111111;
+	--color-surface-pill: #171717;
+	--color-surface-elevated: #1c1c1c;
+	--color-cta-bg: #ffffff;
+	--color-cta-fg: #000000;
 	--color-primary: #10b981;
-	--color-primary-glow: rgba(16, 185, 129, 0.16);
-	--color-primary-subtle: rgba(16, 185, 129, 0.08);
-	--color-secondary: #34d399;
-	--color-secondary-muted: rgba(16, 185, 129, 0.28);
-
-	--color-border-subtle: rgba(255, 255, 255, 0.06);
-	--color-border-hover: rgba(255, 255, 255, 0.14);
-	--color-border-highlight: rgba(255, 255, 255, 0.1);
-	--color-border-emerald: rgba(16, 185, 129, 0.3);
-
-	--color-text-main: #f3f4f6;
-	--color-text-muted: #9ca3af;
-	--color-text-dim: #64748b;
-
-	--color-danger: #ef4444;
-	--color-warning: #f59e0b;
-	--color-info: #38bdf8;
-
-	--font-sans: 'Inter', 'DejaVu Sans', system-ui, -apple-system, sans-serif;
-	--font-mono: 'JetBrains Mono', 'MesloLGS Nerd Font', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+	--color-primary-light: #34d399;
+	--color-primary-dark: #059669;
+	--color-border-subtle: rgba(255, 255, 255, 0.055);
+	--color-border-emerald: rgba(16, 185, 129, 0.36);
+	--color-text-main: #ededed;
+	--color-text-muted: #a1a1a1;
+	--color-text-dim: #666666;
+	--font-sans: 'Geist', 'Inter', 'DejaVu Sans', system-ui, -apple-system, sans-serif;
+	--font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 }
 
+/* =========================================================
+   BLUEPRINT EMERALD v3.0 — TOKENS & PATRONES
+   Modos: Dark (#0a0a0a Default), Light (#ffffff), True OLED (#000000)
+   ========================================================= */
+
+/* --- 1. Variables CSS estándar — Dark Achromatic (Default) --- */
 :root {
 	color-scheme: dark;
-	background-color: #030605;
-	color: #f3f4f6;
-	font-family: 'Inter', 'DejaVu Sans', system-ui, -apple-system, sans-serif;
+
+	/* Superficies Acromáticas Puras */
+	--bg-primary: #0a0a0a;
+	--bg-alt: #000000;
+	--bg-pure: #000000;
+	--surface: #0f0f0f;
+	--surface-card: #111111;
+	--surface-pill: #171717;
+	--surface-elevated: #1c1c1c;
+	--surface-hover: #161616;
+	--surface-glass: rgba(10, 10, 10, 0.82);
+
+	/* CTAs Primarios Monocromos */
+	--cta-bg: #ffffff;
+	--cta-fg: #000000;
+	--cta-hover: #e5e5e5;
+
+	/* Firma Esmeralda Quirúrgica (WCAG AA Dark) */
+	--primary: #10b981;
+	--primary-light: #34d399;
+	--primary-dark: #059669;
+	--primary-accent: #10b981;
+	--primary-fg: #03150e;
+	--primary-glow: rgba(16, 185, 129, 0.16);
+	--primary-subtle: rgba(16, 185, 129, 0.09);
+	--spotlight-color: rgba(16, 185, 129, 0.10);
+
+	/* Bordes, Cruces "+" y CAD */
+	--border: rgba(255, 255, 255, 0.08);
+	--border-subtle: rgba(255, 255, 255, 0.055);
+	--border-hover: rgba(255, 255, 255, 0.18);
+	--border-emerald: rgba(16, 185, 129, 0.36);
+	--border-emerald-glow: rgba(16, 185, 129, 0.58);
+	--crosshair-color: rgba(255, 255, 255, 0.24);
+	--crosshair-emerald: rgba(16, 185, 129, 0.65);
+	--cad-mark: rgba(16, 185, 129, 0.48);
+
+	/* Textos */
+	--text-primary: #ededed;
+	--text-pure: #ffffff;
+	--text-muted: #a1a1a1;
+	--text-dim: #666666;
+	--text-technical: #34d399;
+
+	/* Semánticos (Solo señalización) */
+	--danger: #ef4444;
+	--danger-subtle: rgba(239, 68, 68, 0.10);
+	--danger-border: rgba(239, 68, 68, 0.32);
+	--warning: #f59e0b;
+	--warning-subtle: rgba(245, 158, 11, 0.10);
+	--warning-border: rgba(245, 158, 11, 0.32);
+	--info: #38bdf8;
+	--info-subtle: rgba(56, 189, 248, 0.10);
+	--info-border: rgba(56, 189, 248, 0.32);
+
+	/* Efectos Contenidos por Celda & Sombras */
+	--ambient-top: rgba(16, 185, 129, 0.085);
+	--grid-line: rgba(255, 255, 255, 0.032);
+	--dot-color: rgba(255, 255, 255, 0.095);
+	--hatch-line: rgba(255, 255, 255, 0.035);
+	--shadow-float: 0 12px 32px -12px rgba(0, 0, 0, 0.72);
+	--scroll-thumb: rgba(255, 255, 255, 0.14);
+	--scroll-thumb-hover: rgba(16, 185, 129, 0.48);
+	--backdrop-scrim: rgba(0, 0, 0, 0.70);
+
+	/* Espaciado & Escala de Amplitud (Default: Medio / Balanced) */
+	--container-max: 1240px;
+	--container-gutter: clamp(1.25rem, 3vw, 2.5rem);
+	--section-gap: clamp(3.25rem, 5vw, 4.5rem);
+	--section-head-mb: 1.35rem;
+	--cell-pad: clamp(1.5rem, 2.3vw, 2.2rem);
+	--hero-pad-y: clamp(3.5rem, 5.8vw, 5rem);
+	--hero-pad-x: clamp(1.5rem, 3.5vw, 3rem);
+	--page-pad-top: clamp(2rem, 3.5vw, 3.25rem);
+	--page-pad-bottom: clamp(3.75rem, 5vw, 5.25rem);
+	--body-line-height: 1.63;
+
+	/* Geometría Afilada */
+	--radius-xs: 4px;
+	--radius-sm: 6px;
+	--radius-md: 8px;
+	--radius-lg: 10px;
+	--radius-xl: 12px;
+
+	/* Tipografía y Curva */
+	--font-sans: 'Geist', 'Inter', 'DejaVu Sans', system-ui, -apple-system, sans-serif;
+	--font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+	--ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
+/* --- 2. Architectural Light (#ffffff) --- */
+[data-theme="light"] {
+	color-scheme: light;
+
+	--bg-primary: #ffffff;
+	--bg-alt: #fafafa;
+	--surface: #fafafa;
+	--surface-card: #ffffff;
+	--surface-pill: #f5f5f5;
+	--surface-elevated: #efefef;
+	--surface-hover: #f7f7f7;
+	--surface-glass: rgba(255, 255, 255, 0.84);
+
+	--cta-bg: #000000;
+	--cta-fg: #ffffff;
+	--cta-hover: #262626;
+
+	/* Esmeralda WCAG AA sobre blanco */
+	--primary: #059669;
+	--primary-light: #047857;
+	--primary-dark: #065f46;
+	--primary-accent: #10b981;
+	--primary-fg: #ffffff;
+	--primary-glow: rgba(5, 150, 105, 0.14);
+	--primary-subtle: rgba(5, 150, 105, 0.08);
+	--spotlight-color: rgba(5, 150, 105, 0.075);
+
+	--border: rgba(0, 0, 0, 0.08);
+	--border-subtle: rgba(0, 0, 0, 0.055);
+	--border-hover: rgba(0, 0, 0, 0.18);
+	--border-emerald: rgba(5, 150, 105, 0.34);
+	--border-emerald-glow: rgba(5, 150, 105, 0.56);
+	--crosshair-color: rgba(0, 0, 0, 0.22);
+	--crosshair-emerald: rgba(5, 150, 105, 0.62);
+	--cad-mark: rgba(5, 150, 105, 0.48);
+
+	--text-primary: #171717;
+	--text-pure: #000000;
+	--text-muted: #666666;
+	--text-dim: #888888;
+	--text-technical: #047857;
+
+	--danger: #dc2626;
+	--danger-subtle: rgba(220, 38, 38, 0.08);
+	--danger-border: rgba(220, 38, 38, 0.28);
+	--warning: #d97706;
+	--warning-subtle: rgba(217, 119, 6, 0.09);
+	--warning-border: rgba(217, 119, 6, 0.30);
+	--info: #0284c7;
+	--info-subtle: rgba(2, 132, 199, 0.08);
+	--info-border: rgba(2, 132, 199, 0.28);
+
+	--ambient-top: rgba(16, 185, 129, 0.07);
+	--grid-line: rgba(0, 0, 0, 0.036);
+	--dot-color: rgba(0, 0, 0, 0.105);
+	--hatch-line: rgba(0, 0, 0, 0.035);
+	--shadow-float: 0 12px 32px -12px rgba(0, 0, 0, 0.12);
+	--scroll-thumb: rgba(0, 0, 0, 0.16);
+	--scroll-thumb-hover: rgba(5, 150, 105, 0.48);
+	--backdrop-scrim: rgba(0, 0, 0, 0.36);
+}
+
+/* --- 3. True OLED Theme Overrides (#000000) --- */
+[data-theme="oled"] {
+	color-scheme: dark;
+
+	--bg-primary: #000000;
+	--bg-alt: #000000;
+	--surface: #050505;
+	--surface-card: #080808;
+	--surface-pill: #0f0f0f;
+	--surface-elevated: #141414;
+	--surface-hover: #111111;
+	--surface-glass: rgba(0, 0, 0, 0.88);
+	--border: rgba(255, 255, 255, 0.10);
+	--shadow-float: none;
+}
+
+/* --- 3b. Escalas de Amplitud de Layout (Compacto · Medio · Amplio) --- */
+[data-layout="compact"] {
+	--container-max: 1120px;
+	--container-gutter: clamp(1rem, 2.5vw, 2rem);
+	--section-gap: clamp(2rem, 3vw, 2.75rem);
+	--section-head-mb: 1rem;
+	--cell-pad: clamp(1.25rem, 1.8vw, 1.7rem);
+	--hero-pad-y: clamp(2.5rem, 4.5vw, 3.75rem);
+	--hero-pad-x: clamp(1.25rem, 2.8vw, 2.25rem);
+	--page-pad-top: 1.5rem;
+	--page-pad-bottom: 3rem;
+	--body-line-height: 1.56;
+}
+
+[data-layout="balanced"] {
+	--container-max: 1240px;
+	--container-gutter: clamp(1.25rem, 3vw, 2.5rem);
+	--section-gap: clamp(3.25rem, 5vw, 4.5rem);
+	--section-head-mb: 1.35rem;
+	--cell-pad: clamp(1.5rem, 2.3vw, 2.2rem);
+	--hero-pad-y: clamp(3.5rem, 5.8vw, 5rem);
+	--hero-pad-x: clamp(1.5rem, 3.5vw, 3rem);
+	--page-pad-top: clamp(2rem, 3.5vw, 3.25rem);
+	--page-pad-bottom: clamp(3.75rem, 5vw, 5.25rem);
+	--body-line-height: 1.63;
+}
+
+[data-layout="airy"] {
+	--container-max: 1380px;
+	--container-gutter: clamp(1.5rem, 4vw, 3.25rem);
+	--section-gap: clamp(5rem, 8vw, 7rem);
+	--section-head-mb: 2rem;
+	--cell-pad: clamp(2rem, 3.2vw, 3rem);
+	--hero-pad-y: clamp(4.75rem, 8vw, 7rem);
+	--hero-pad-x: clamp(1.75rem, 4.5vw, 4rem);
+	--page-pad-top: clamp(2.75rem, 4.5vw, 4.25rem);
+	--page-pad-bottom: clamp(5rem, 7vw, 7rem);
+	--body-line-height: 1.72;
+}
+
+/* --- 4. Base de Documento (Ultra-limpia, sin glows globales) --- */
 body {
-	background-color: #030605;
-	background-image: radial-gradient(ellipse 80% 45% at 50% -10%, rgba(16, 185, 129, 0.07), transparent 70%);
-	background-attachment: fixed;
-	color: #f3f4f6;
+	background-color: var(--bg-primary);
+	color: var(--text-primary);
+	font-family: var(--font-sans);
+	line-height: var(--body-line-height);
 	min-height: 100vh;
 	-webkit-font-smoothing: antialiased;
 	-moz-osx-font-smoothing: grayscale;
 }
 
-/* Scrollbar sutil */
-::-webkit-scrollbar {
+/* --- 5. Lienzo Ancho, Bloques Blueprint, Cruces "+" y CAD --- */
+.blueprint-canvas {
+	max-width: var(--container-max);
+	margin: 0 auto;
+	padding-inline: var(--container-gutter);
+	transition: max-width 0.24s var(--ease-out-expo);
+}
+
+.blueprint-frame {
+	position: relative;
+	border: 1px solid var(--border);
+	background: var(--bg-primary);
+}
+
+.blueprint-shell {
+	max-width: var(--container-max);
+	margin: 0 auto;
+	border-left: 1px solid var(--border);
+	border-right: 1px solid var(--border);
+}
+
+.blueprint-band {
+	position: relative;
+	border-bottom: 1px solid var(--border);
+}
+
+.grid-crosshair {
+	position: absolute;
+	width: 11px;
+	height: 11px;
+	pointer-events: none;
+	z-index: 4;
+}
+
+.grid-crosshair::before,
+.grid-crosshair::after {
+	content: "";
+	position: absolute;
+	background: var(--crosshair-color);
+}
+
+.grid-crosshair::before {
+	top: 5px;
+	left: 0;
+	width: 11px;
+	height: 1px;
+}
+
+.grid-crosshair::after {
+	top: 0;
+	left: 5px;
+	width: 1px;
+	height: 11px;
+}
+
+.grid-crosshair--emerald::before,
+.grid-crosshair--emerald::after {
+	background: var(--crosshair-emerald);
+}
+
+.grid-crosshair--tl { top: -6px; left: -6px; }
+.grid-crosshair--tr { top: -6px; right: -6px; }
+.grid-crosshair--bl { bottom: -6px; left: -6px; }
+.grid-crosshair--br { bottom: -6px; right: -6px; }
+
+/* Marcas CAD en L (Modales y widgets independientes) */
+.cad-corners {
+	position: relative;
+}
+
+.cad-corners::after {
+	content: "";
+	position: absolute;
+	inset: 0;
+	pointer-events: none;
+	z-index: 3;
+	background:
+		linear-gradient(var(--cad-mark), var(--cad-mark)) 0 0 / 8px 1px no-repeat,
+		linear-gradient(var(--cad-mark), var(--cad-mark)) 0 0 / 1px 8px no-repeat,
+		linear-gradient(var(--cad-mark), var(--cad-mark)) 100% 0 / 8px 1px no-repeat,
+		linear-gradient(var(--cad-mark), var(--cad-mark)) 100% 0 / 1px 8px no-repeat,
+		linear-gradient(var(--cad-mark), var(--cad-mark)) 0 100% / 8px 1px no-repeat,
+		linear-gradient(var(--cad-mark), var(--cad-mark)) 0 100% / 1px 8px no-repeat,
+		linear-gradient(var(--cad-mark), var(--cad-mark)) 100% 100% / 8px 1px no-repeat,
+		linear-gradient(var(--cad-mark), var(--cad-mark)) 100% 100% / 1px 8px no-repeat;
+}
+
+/* --- 6. Efectos Contenidos por Celda --- */
+.cell-dot-matrix,
+.cell-tech-grid,
+.cell-ambient-emerald,
+.cell-spotlight {
+	position: relative;
+	overflow: hidden;
+}
+
+.cell-dot-matrix > *,
+.cell-tech-grid > *,
+.cell-ambient-emerald > *,
+.cell-spotlight > * {
+	position: relative;
+	z-index: 1;
+}
+
+.cell-dot-matrix::before {
+	content: "";
+	position: absolute;
+	inset: 0;
+	background-image: radial-gradient(var(--dot-color) 1px, transparent 1px);
+	background-size: 24px 24px;
+	mask-image: radial-gradient(circle at 50% 45%, black 30%, rgba(0, 0, 0, 0.25) 100%);
+	-webkit-mask-image: radial-gradient(circle at 50% 45%, black 30%, rgba(0, 0, 0, 0.25) 100%);
+	pointer-events: none;
+	z-index: 0;
+}
+
+.cell-tech-grid::before {
+	content: "";
+	position: absolute;
+	inset: 0;
+	background-image:
+		linear-gradient(var(--grid-line) 1px, transparent 1px),
+		linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
+	background-size: 28px 28px;
+	pointer-events: none;
+	z-index: 0;
+}
+
+.cell-ambient-emerald {
+	background-image: radial-gradient(circle at 30% 0%, var(--ambient-top), transparent 62%);
+}
+
+.cell-spotlight::after {
+	content: "";
+	position: absolute;
+	inset: 0;
+	z-index: 0;
+	background: radial-gradient(
+		420px circle at var(--mouse-x, 50%) var(--mouse-y, 50%),
+		var(--spotlight-color),
+		transparent 48%
+	);
+	opacity: 0;
+	transition: opacity 0.26s ease;
+	pointer-events: none;
+}
+
+.cell-spotlight:hover::after {
+	opacity: 1;
+}
+
+.blueprint-cell--interactive {
+	transition: background-color 0.2s var(--ease-out-expo);
+}
+
+.blueprint-cell--interactive:hover {
+	background-color: var(--surface-hover);
+}
+
+.cell-wip {
+	opacity: 0.6;
+	background-image: repeating-linear-gradient(
+		-45deg,
+		transparent,
+		transparent 10px,
+		var(--hatch-line) 10px,
+		var(--hatch-line) 11px
+	);
+}
+
+/* --- 7. Primitivos Firma (Pills, Live Badge, Kbd, CTAs, Inputs, Reveal, Scrollbar, A11y) --- */
+.pill {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.42rem;
+	padding: 0.24rem 0.62rem;
+	border-radius: 9999px;
+	background: var(--surface-pill);
+	border: 1px solid var(--border);
+	font-family: var(--font-mono);
+	font-size: 0.7rem;
+	line-height: 1.2;
+	color: var(--text-primary);
+	transition: border-color 0.18s var(--ease-out-expo), background-color 0.18s var(--ease-out-expo);
+}
+
+.badge-live {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.42rem;
+	padding: 0.22rem 0.6rem;
+	border-radius: 9999px;
+	background: var(--primary-subtle);
+	border: 1px solid var(--border-emerald);
+	font-family: var(--font-mono);
+	font-size: 0.68rem;
+	font-weight: 600;
+	letter-spacing: 0.08em;
+	text-transform: uppercase;
+	color: var(--text-technical);
+}
+
+.badge-live__dot {
 	width: 5px;
 	height: 5px;
-}
-::-webkit-scrollbar-track {
-	background: transparent;
-}
-::-webkit-scrollbar-thumb {
-	background: rgba(255, 255, 255, 0.1);
 	border-radius: 9999px;
-}
-::-webkit-scrollbar-thumb:hover {
-	background: rgba(16, 185, 129, 0.4);
-}
-
-/* Superficie base refinada */
-.glass-panel {
-	background: rgba(8, 14, 11, 0.78);
-	backdrop-filter: blur(12px);
-	border: 1px solid rgba(255, 255, 255, 0.06);
-	border-radius: 16px;
+	background: var(--primary-accent);
+	box-shadow: 0 0 8px var(--primary-accent);
+	flex-shrink: 0;
 }
 
-/* Estilos limpios para la vista previa Markdown del diario */
-.diary-prose h1,
-.diary-prose h2,
-.diary-prose h3 {
-	color: #f3f4f6;
-	font-weight: 600;
-	margin-top: 0.9em;
-	margin-bottom: 0.4em;
-	line-height: 1.3;
-}
-.diary-prose h1 { font-size: 1.15rem; }
-.diary-prose h2 { font-size: 1.02rem; }
-.diary-prose h3 { font-size: 0.92rem; color: #34d399; }
-.diary-prose p {
-	margin-bottom: 0.65em;
-	color: #d1d5db;
-}
-.diary-prose ul,
-.diary-prose ol {
-	padding-left: 1.25rem;
-	margin-bottom: 0.65em;
-}
-.diary-prose ul { list-style-type: disc; }
-.diary-prose ol { list-style-type: decimal; }
-.diary-prose li {
-	margin-bottom: 0.25em;
-	color: #d1d5db;
-}
-.diary-prose blockquote {
-	border-left: 2px solid #10b981;
-	padding-left: 0.85rem;
-	margin: 0.75em 0;
-	color: #9ca3af;
-	font-style: italic;
-}
-.diary-prose strong {
-	color: #f3f4f6;
-	font-weight: 600;
-}
-.diary-prose code {
+.kbd-key {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	min-width: 1.42rem;
+	height: 1.42rem;
+	padding: 0 0.36rem;
+	border-radius: var(--radius-xs);
+	background: var(--primary-subtle);
+	border: 1px solid var(--border-emerald);
 	font-family: var(--font-mono);
-	font-size: 0.85em;
-	background: rgba(255, 255, 255, 0.06);
-	padding: 0.1em 0.35em;
-	border-radius: 4px;
-	color: #34d399;
+	font-size: 0.69rem;
+	font-weight: 600;
+	line-height: 1;
+	color: var(--text-technical);
+	transition: background-color 0.18s var(--ease-out-expo), color 0.18s var(--ease-out-expo), border-color 0.18s var(--ease-out-expo);
+}
+
+.blueprint-cell--interactive:hover .kbd-key,
+.cell-spotlight:hover .kbd-key {
+	background: var(--primary);
+	border-color: var(--primary);
+	color: var(--primary-fg);
+}
+
+.btn-cta {
+	background: var(--cta-bg);
+	color: var(--cta-fg);
+	border-radius: var(--radius-sm);
+	font-weight: 600;
+	transition: background-color 0.18s var(--ease-out-expo), opacity 0.18s var(--ease-out-expo);
+}
+
+.btn-cta:hover:not(:disabled) {
+	background: var(--cta-hover);
+}
+
+.btn-ghost {
+	border-radius: var(--radius-sm);
+	color: var(--text-muted);
+	transition: background-color 0.18s var(--ease-out-expo), color 0.18s var(--ease-out-expo), border-color 0.18s var(--ease-out-expo);
+}
+
+.btn-ghost:hover:not(:disabled) {
+	background: var(--surface-hover);
+	color: var(--text-primary);
+}
+
+.input-blueprint {
+	background: var(--surface-pill);
+	border: 1px solid var(--border);
+	border-radius: var(--radius-sm);
+	color: var(--text-primary);
+	transition: border-color 0.18s var(--ease-out-expo), background-color 0.18s var(--ease-out-expo);
+}
+
+.input-blueprint::placeholder {
+	color: var(--text-dim);
+}
+
+.input-blueprint:focus {
+	border-color: var(--primary);
+	outline: none;
+}
+
+.hover-reveal-actions {
+	opacity: 1;
+	transition: opacity 0.2s var(--ease-out-expo), transform 0.2s var(--ease-out-expo);
+}
+
+@media (hover: hover) and (pointer: fine) {
+	.hover-reveal-actions {
+		opacity: 0;
+		transform: translateY(2px);
+	}
+
+	.blueprint-cell--interactive:hover .hover-reveal-actions,
+	.blueprint-cell--interactive:focus-within .hover-reveal-actions,
+	.cell-spotlight:hover .hover-reveal-actions,
+	.cell-spotlight:focus-within .hover-reveal-actions,
+	.hover-reveal-parent:hover .hover-reveal-actions,
+	.hover-reveal-parent:focus-within .hover-reveal-actions {
+		opacity: 1;
+		transform: translateY(0);
+	}
 }
 
 /* Acciones siempre accesibles en pantallas táctiles; hover en ratón */
@@ -138,6 +563,67 @@ body {
 	}
 }
 
+/* Estilos limpios para la vista previa Markdown del diario */
+.diary-prose h1,
+.diary-prose h2,
+.diary-prose h3 {
+	color: var(--text-primary);
+	font-weight: 600;
+	letter-spacing: -0.015em;
+	margin-top: 0.9em;
+	margin-bottom: 0.4em;
+	line-height: 1.3;
+}
+.diary-prose h1 { font-size: 1.15rem; }
+.diary-prose h2 { font-size: 1.02rem; }
+.diary-prose h3 { font-size: 0.92rem; color: var(--text-technical); }
+.diary-prose p {
+	margin-bottom: 0.65em;
+	color: var(--text-muted);
+}
+.diary-prose ul,
+.diary-prose ol {
+	padding-left: 1.25rem;
+	margin-bottom: 0.65em;
+}
+.diary-prose ul { list-style-type: disc; }
+.diary-prose ol { list-style-type: decimal; }
+.diary-prose li {
+	margin-bottom: 0.25em;
+	color: var(--text-muted);
+}
+.diary-prose blockquote {
+	border-left: 2px solid var(--primary);
+	padding-left: 0.85rem;
+	margin: 0.75em 0;
+	color: var(--text-muted);
+	font-style: italic;
+}
+.diary-prose strong {
+	color: var(--text-primary);
+	font-weight: 600;
+}
+.diary-prose code {
+	font-family: var(--font-mono);
+	font-size: 0.85em;
+	background: var(--surface-pill);
+	border: 1px solid var(--border);
+	padding: 0.1em 0.35em;
+	border-radius: var(--radius-xs);
+	color: var(--text-technical);
+}
+
+::-webkit-scrollbar { width: 5px; height: 5px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--scroll-thumb); border-radius: 9999px; }
+::-webkit-scrollbar-thumb:hover { background: var(--scroll-thumb-hover); }
+
+:focus-visible {
+	outline: 1.5px solid var(--primary);
+	outline-offset: 2px;
+	box-shadow: 0 0 0 3px var(--primary-subtle);
+}
+
 @keyframes toast-in {
 	from {
 		opacity: 0;
@@ -150,7 +636,7 @@ body {
 }
 
 .animate-toast-in {
-	animation: toast-in 180ms cubic-bezier(0.16, 1, 0.3, 1);
+	animation: toast-in 180ms var(--ease-out-expo);
 }
 
 @keyframes block-flash {
@@ -158,7 +644,7 @@ body {
 		box-shadow: 0 0 0 0 rgba(16, 185, 129, 0);
 	}
 	30% {
-		box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.55), 0 0 18px rgba(16, 185, 129, 0.18);
+		box-shadow: 0 0 0 2px var(--border-emerald-glow), 0 0 18px var(--primary-glow);
 	}
 }
 
@@ -167,8 +653,12 @@ body {
 }
 
 @media (prefers-reduced-motion: reduce) {
-	.animate-toast-in,
-	.block-flash {
-		animation: none;
+	*,
+	*::before,
+	*::after {
+		animation-duration: 0.01ms !important;
+		animation-iteration-count: 1 !important;
+		transition-duration: 0.01ms !important;
+		scroll-behavior: auto !important;
 	}
 }

@@ -1,12 +1,12 @@
 <!doctype html>
-<html lang="es" class="dark">
+<html lang="es" data-theme="dark" data-layout="compact">
 	<head>
 		<meta charset="utf-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 		<meta name="text-scale" content="scale" />
 
 		<!-- PWA Primary Meta Tags -->
-		<meta name="theme-color" content="#070d0a" />
+		<meta name="theme-color" content="#0a0a0a" />
 		<meta name="mobile-web-app-capable" content="yes" />
 		<meta name="apple-mobile-web-app-capable" content="yes" />
 		<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -21,15 +21,34 @@
 		<!-- Fuentes optimizadas (sin bloquear renderizado) -->
 		<link rel="preconnect" href="https://fonts.googleapis.com" />
 		<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-		<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" />
-		<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
+		<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" />
+		<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
 		<noscript>
-			<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+			<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
 		</noscript>
+
+		<script>
+			(function () {
+				try {
+					var raw = localStorage.getItem('horario_ui_prefs_v1');
+					var theme = raw ? JSON.parse(raw).theme : null;
+					if (theme === 'dark' || theme === 'light' || theme === 'oled') {
+						document.documentElement.dataset.theme = theme;
+						var meta = document.querySelector('meta[name="theme-color"]');
+						if (meta) {
+							meta.setAttribute(
+								'content',
+								theme === 'light' ? '#ffffff' : theme === 'oled' ? '#000000' : '#0a0a0a'
+							);
+						}
+					}
+				} catch (e) {}
+			})();
+		</script>
 
 		%sveltekit.head%
 	</head>
-	<body data-sveltekit-preload-data="hover" class="bg-[#030605] text-[#f3f4f6] font-sans antialiased selection:bg-[#10b981]/25 selection:text-[#34d399]">
+	<body data-sveltekit-preload-data="hover" class="bg-[var(--bg-primary)] text-[var(--text-primary)] font-sans antialiased selection:bg-[var(--primary-subtle)] selection:text-[var(--text-technical)]">
 		<div style="display: contents">%sveltekit.body%</div>
 	</body>
 </html>

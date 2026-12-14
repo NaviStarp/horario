@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { CalendarEvent, CalendarEventType } from '#lib/types/database';
+	import type { CalendarEvent, CalendarEventType, Subject } from '#lib/types/database';
 	import { EVENT_CATEGORIES } from '#lib/types/database';
 	import {
 		X,
@@ -17,6 +17,7 @@
 		initialTitle = '',
 		initialCategory = 'examen' as CalendarEventType,
 		editingEvent = null,
+		subjects = [],
 		onSave,
 		onClose
 	}: {
@@ -25,6 +26,7 @@
 		initialTitle?: string;
 		initialCategory?: CalendarEventType;
 		editingEvent?: CalendarEvent | null;
+		subjects?: Subject[];
 		onSave: (eventData: Partial<CalendarEvent>) => Promise<void>;
 		onClose: () => void;
 	} = $props();
@@ -34,8 +36,13 @@
 	let eventDate = $state('');
 	let eventTime = $state('');
 	let description = $state('');
+	let selectedSubjectId = $state('');
 	let isSaving = $state(false);
 	let errorMessage = $state<string | null>(null);
+
+	let selectableSubjects = $derived(
+		subjects.filter((s) => !s.is_archived || s.id === editingEvent?.subject_id)
+	);
 
 	// Sincronizar formulario al abrir o cambiar de evento a editar
 	$effect(() => {
@@ -46,12 +53,14 @@
 				eventDate = editingEvent.event_date;
 				eventTime = editingEvent.event_time ? editingEvent.event_time.slice(0, 5) : '';
 				description = editingEvent.description || '';
+				selectedSubjectId = editingEvent.subject_id || '';
 			} else {
 				title = initialTitle || '';
 				category = initialCategory || 'examen';
 				eventDate = initialDate || new Date().toISOString().slice(0, 10);
 				eventTime = '';
 				description = '';
+				selectedSubjectId = '';
 			}
 			errorMessage = null;
 		}
@@ -83,6 +92,7 @@
 				event_date: eventDate,
 				event_time: eventTime.trim() ? eventTime.trim() : null,
 				description: description.trim(),
+				subject_id: selectedSubjectId || null,
 				is_completed: editingEvent ? editingEvent.is_completed : false
 			});
 			onClose();
@@ -99,31 +109,34 @@
 
 {#if show}
 	<div
-		class="fixed inset-0 z-50 bg-black/75 backdrop-blur-md flex items-center justify-center p-4 overflow-y-auto"
+		class="fixed inset-0 z-50 bg-[var(--backdrop-scrim)] backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto"
 		role="dialog"
 		aria-modal="true"
 	>
 		<div
-			class="w-full max-w-lg bg-[#080e0b] border border-white/[0.1] rounded-2xl shadow-[0_24px_60px_rgba(0,0,0,0.85)] p-5 sm:p-6 space-y-5 my-8"
+			class="cad-corners w-full max-w-lg bg-[var(--surface-card)] border border-[var(--border-hover)] rounded-[var(--radius-lg)] shadow-[var(--shadow-float)] p-5 sm:p-6 space-y-5 my-8"
 		>
 			<!-- Cabecera -->
 			<div class="flex items-center justify-between">
-				<h2 class="text-base font-semibold text-[#f3f4f6] tracking-tight">
+				<h2 class="text-base font-semibold text-[var(--text-primary)] tracking-[-0.015em]">
 					{editingEvent ? 'Editar evento' : 'Nuevo evento'}
 				</h2>
 
-				<button
-					type="button"
-					onclick={onClose}
-					class="p-1.5 rounded-full text-[#64748b] hover:text-[#f3f4f6] hover:bg-white/[0.06] transition-colors cursor-pointer"
-					title="Cerrar (Esc)"
-				>
-					<X class="w-4 h-4" />
-				</button>
+				<div class="flex items-center gap-2">
+					<kbd class="kbd-key hidden sm:inline-flex">ESC</kbd>
+					<button
+						type="button"
+						onclick={onClose}
+						class="p-1.5 rounded-[var(--radius-xs)] text-[var(--text-dim)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-pill)] transition-colors cursor-pointer"
+						title="Cerrar (Esc)"
+					>
+						<X class="w-4 h-4" />
+					</button>
+				</div>
 			</div>
 
 			{#if errorMessage}
-				<div class="p-3 rounded-xl bg-[#ef4444]/10 border border-[#ef4444]/30 text-xs text-[#ef4444]">
+				<div class="p-3 rounded-[var(--radius-sm)] bg-[var(--danger-subtle)] border border-[var(--danger-border)] text-xs text-[var(--danger)]">
 					{errorMessage}
 				</div>
 			{/if}
@@ -142,10 +155,10 @@
 						<button
 							type="button"
 							onclick={() => (category = catKey as CalendarEventType)}
-							class="px-3 py-2.5 rounded-xl border text-left flex items-center gap-2 transition-all cursor-pointer
+							class="px-3 py-2.5 rounded-[var(--radius-sm)] border text-left flex items-center gap-2 transition-colors cursor-pointer
 								{isSelected
 								? `${meta.bgClass} ${meta.borderClass}`
-								: 'bg-white/[0.02] border-white/[0.07] hover:border-white/[0.15] text-[#9ca3af]'}"
+								: 'bg-[var(--surface)] border-[var(--border)] hover:border-[var(--border-hover)] text-[var(--text-muted)]'}"
 						>
 							{#if catKey === 'examen'}
 								<GraduationCap class="w-3.5 h-3.5 {meta.textClass} flex-shrink-0" />
@@ -156,7 +169,7 @@
 							{:else}
 								<CalendarIcon class="w-3.5 h-3.5 {meta.textClass} flex-shrink-0" />
 							{/if}
-							<span class="font-medium text-xs {isSelected ? meta.textClass : 'text-[#f3f4f6]'}">
+							<span class="font-medium text-xs {isSelected ? meta.textClass : 'text-[var(--text-primary)]'}">
 								{catKey.charAt(0).toUpperCase() + catKey.slice(1)}
 							</span>
 						</button>
@@ -165,7 +178,7 @@
 
 				<!-- Título -->
 				<div>
-					<label class="block text-[#9ca3af] mb-1.5 font-medium" for="event-title">
+					<label class="block text-[var(--text-muted)] font-mono text-[11px] mb-1.5 font-medium" for="event-title">
 						Título
 					</label>
 					<input
@@ -174,14 +187,14 @@
 						bind:value={title}
 						placeholder="Ej: Examen de Álgebra, Entrega proyecto..."
 						required
-						class="w-full px-3.5 py-2.5 bg-white/[0.03] border border-white/[0.08] focus:border-[#10b981] rounded-xl text-[#f3f4f6] placeholder-[#64748b] focus:outline-none transition-all text-xs"
+						class="input-blueprint w-full px-3.5 py-2 text-xs"
 					/>
 				</div>
 
 				<!-- Fecha y Hora -->
 				<div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
 					<div>
-						<label class="block text-[#9ca3af] mb-1.5 font-medium" for="event-date">
+						<label class="block text-[var(--text-muted)] font-mono text-[11px] mb-1.5 font-medium" for="event-date">
 							Fecha
 						</label>
 						<input
@@ -189,12 +202,12 @@
 							type="date"
 							bind:value={eventDate}
 							required
-							class="w-full px-3.5 py-2 bg-white/[0.03] border border-white/[0.08] focus:border-[#10b981] rounded-xl text-[#f3f4f6] focus:outline-none transition-all text-xs font-mono"
+							class="input-blueprint w-full px-3.5 py-2 text-xs font-mono"
 						/>
 					</div>
 
 					<div>
-						<label class="block text-[#9ca3af] mb-1.5 font-medium" for="event-time">
+						<label class="block text-[var(--text-muted)] font-mono text-[11px] mb-1.5 font-medium" for="event-time">
 							Hora (opcional)
 						</label>
 						<input
@@ -202,14 +215,33 @@
 							type="time"
 							bind:value={eventTime}
 							placeholder="HH:MM"
-							class="w-full px-3.5 py-2 bg-white/[0.03] border border-white/[0.08] focus:border-[#10b981] rounded-xl text-[#f3f4f6] focus:outline-none transition-all text-xs font-mono"
+							class="input-blueprint w-full px-3.5 py-2 text-xs font-mono"
 						/>
 					</div>
 				</div>
 
+				<!-- Asignatura opcional -->
+				{#if selectableSubjects.length > 0}
+					<div>
+						<label class="block text-[var(--text-muted)] font-mono text-[11px] mb-1.5 font-medium" for="event-subject">
+							Asignatura (opcional)
+						</label>
+						<select
+							id="event-subject"
+							bind:value={selectedSubjectId}
+							class="input-blueprint w-full px-3.5 py-2 text-xs"
+						>
+							<option value="">Sin asignatura</option>
+							{#each selectableSubjects as subj (subj.id)}
+								<option value={subj.id}>{subj.short_name} · {subj.name}</option>
+							{/each}
+						</select>
+					</div>
+				{/if}
+
 				<!-- Descripción o Notas -->
 				<div>
-					<label class="block text-[#9ca3af] mb-1.5 font-medium" for="event-description">
+					<label class="block text-[var(--text-muted)] font-mono text-[11px] mb-1.5 font-medium" for="event-description">
 						Notas (opcional)
 					</label>
 					<textarea
@@ -217,7 +249,7 @@
 						bind:value={description}
 						rows="3"
 						placeholder="Temas, detalles o recordatorio..."
-						class="w-full p-3 bg-white/[0.03] border border-white/[0.08] focus:border-[#10b981] rounded-xl text-[#f3f4f6] placeholder-[#64748b] leading-relaxed resize-y focus:outline-none transition-all text-xs"
+						class="input-blueprint w-full p-3 leading-relaxed resize-y text-xs"
 					></textarea>
 				</div>
 
@@ -227,7 +259,7 @@
 						type="button"
 						onclick={onClose}
 						disabled={isSaving}
-						class="px-4 py-2 rounded-full text-[#9ca3af] hover:text-[#f3f4f6] hover:bg-white/[0.05] transition-colors cursor-pointer"
+						class="btn-ghost px-4 py-2 cursor-pointer"
 					>
 						Cancelar
 					</button>
@@ -235,7 +267,7 @@
 					<button
 						type="submit"
 						disabled={isSaving}
-						class="inline-flex items-center gap-1.5 px-5 py-2 rounded-full font-semibold text-xs text-[#030605] bg-[#10b981] hover:bg-[#34d399] disabled:opacity-50 transition-all cursor-pointer"
+						class="btn-cta inline-flex items-center gap-1.5 px-5 py-2 text-xs disabled:opacity-50 cursor-pointer"
 					>
 						{#if isSaving}
 							<Loader2 class="w-3.5 h-3.5 animate-spin" />
